@@ -60,6 +60,7 @@ function tfApply(){
 }
 function tfApplied(){TF.draft={id:tfId(),day:todayStr(),text:'',base:'',dirty:false};TF.paper=false;tfBackup();tfRender(true);}
 function tfMessage(s){const el=$('tfMessage');if(el)el.textContent=s;else toast(s);}
+
 function tfStartEdit(id){if(TF.edit&&TF.edit.id!==id)return tfMessage('編集中の内容を保存してから、次を開いてください。');const x=(state.todos||{})[id];if(!x||x.del)return;TF.confirm='';TF.edit={id,t:x.t||'',c:x.c||'',baseT:x.t||'',baseC:x.c||''};tfBackup();tfRender(true);$('tfTitle').focus();}
 function tfSaveEdit(){
  const e=TF.edit;if(!e||!e.t.trim())return tfMessage('大タイトルを入力してください。');const x=(state.todos||{})[e.id];
@@ -97,12 +98,13 @@ function tfRender(force){
  if(TF.composing||!force&&typeof document!=='undefined'&&document.activeElement?.closest?.('.tf-root input,.tf-root textarea,.tf-root select'))return;
  tfLoad();pageMode='todo';const pg=$('page'),old=pg.querySelector('.page-body'),scroll=old?old.scrollTop:0,t=todayStr(),today=tfToday(false),done=tfToday(true);
  const active=tfRows().filter(x=>tfDate(x)===t&&!x.quit&&!tdHib(x)&&(x.tfDivider||!tdDone(x))).sort(tfOrder);
- const matches=TF.search?tfRows().filter(tfMatch).sort((a,b)=>tfDate(b).localeCompare(tfDate(a))||tfOrder(a,b)):active;
+ const matches=TF.search?tfRows().filter(tfMatch).sort((a,b)=>tfDate(b).localeCompare(tfDate(a))||tfOrder(a,b)):(today.length?active:[]);
  const p=tfParse(TF.draft.text),originals=Object.entries(state.memos||{}).filter(([,m])=>m&&!m.del&&m.tfDraft&&m.tfDay===t);
  let h='<div class="page-head"><button class="bk" id="pgBk">‹ 戻る</button><span class="tt">ToDo</span><span></span></div><div class="page-body"><div class="tf-root"><header class="tf-head"><div><small>'+esc(t)+'</small><h1>今日のToDo</h1></div><div><b class="tf-count">'+(TF.search?'検索 '+matches.length+'件':'あと '+today.length+'件')+'</b><button class="tf-quiet" data-action="search">🔍 検索</button></div></header>';
  if(TF.search)h+='<section class="tf-panel"><label>キーワード<input id="tfQ" value="'+esc(TF.q)+'" placeholder="タイトル・内容・元のメモ"></label><div class="tf-dates"><label>いつから<input type="date" id="tfFrom" value="'+esc(TF.from)+'"></label><label>いつまで<input type="date" id="tfTo" value="'+esc(TF.to)+'"></label></div><div class="tf-actions"><button class="tf-quiet" data-day="0">今日</button><button class="tf-quiet" data-day="-1">昨日</button><button class="tf-quiet" data-day="all">全期間</button></div><label>状態<select id="tfStatus">'+[['all','すべて'],['done','完了'],['open','未完了']].map(([v,l])=>'<option value="'+v+'"'+(TF.status===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label><small>ToDoの日付・言葉・状態で探せます。</small><button class="tf-primary" data-action="find">検索する</button><button class="tf-link" data-action="today">今日の一覧に戻る</button></section>';
  else h+='<details class="tf-paper" id="tfPaper"'+(TF.paper?' open':'')+'><summary>自由メモ・追記</summary><div class="tf-inside">'+(TF.draft.day!==t?'<small>'+esc(TF.draft.day)+' の入力を復元しました。この日付に反映します。</small>':'')+'<textarea id="tfRaw" rows="5" placeholder="・大タイトル&#10;簡単な内容&#10;&#10;・次の大タイトル">'+esc(TF.draft.text)+'</textarea><div class="tf-hint"><span>「・」で次の項目。続く文章が内容。</span><span id="tfParseCount">反映する項目：'+p.items.filter(x=>!x.divider).length+'件</span></div><small id="tfSave">'+(TF.draft.dirty?'下書きを保存中…':'下書きは自動保存')+'</small><button class="tf-primary" data-action="apply">↓ この内容をToDoに反映</button></div></details>';
  h+='<div id="tfMessage" role="status" aria-live="polite"></div>';
+ if(typeof tfCarrySection==='function')h+=tfCarrySection(t,today,matches);
  if(!TF.search)h+='<div class="tf-list-head"><b>上から、ひとつずつ。</b><small>⠿ 長押しで並べ替え</small></div>';
  h+='<div id="tfList">'+(matches.length?matches.slice(0,TF.search?TF.limit:matches.length).map(x=>tfCard(x,!TF.search&&today[0]&&x.id===today[0].id)).join(''):'<p class="tf-empty">'+(TF.search?'条件に合うToDoはありません。':'上のメモから、そのままToDoへ。')+'</p>')+'</div>';
  if(TF.search&&matches.length>TF.limit)h+='<button class="tf-quiet" data-action="more">もっと見る</button>';
@@ -125,6 +127,7 @@ function tfBind(pg){
  if(TF.edit&&$('tfTitle')){for(const [id,key] of [['tfTitle','t'],['tfDetail','c']])$(id).oninput=()=>{if(TF.edit){TF.edit[key]=$(id).value;tfBackup();}};}
  const root=pg.querySelector('.tf-root');root.onclick=ev=>{
   const b=ev.target.closest('button');if(!b)return;
+  if(typeof tfHandleCarry==='function'&&tfHandleCarry(b))return;
   if(b.dataset.complete)return tfComplete(b.dataset.complete,false);
   if(b.dataset.yes)return tfComplete(b.dataset.yes,true);
   if(b.dataset.undo){TF.busy=true;try{tdUndo(b.dataset.undo);}finally{TF.busy=false;}tfRender(true);return;}
@@ -144,7 +147,7 @@ function tfBind(pg){
    case 'legacy':tfSaveDraft();TF.search=true;TF.from='';TF.to='';TF.status='all';TF.q='';tfRender(true);break;
   }
  };
- root.onkeydown=ev=>{if(ev.key==='Escape'&&TF.confirm){ev.preventDefault();TF.confirm='';tfRender(true);}};
+ root.onkeydown=ev=>{if(ev.key==='Escape'&&(TF.confirm||TF.carry)){ev.preventDefault();TF.confirm='';TF.carry=null;tfRender(true);}};
  root.querySelectorAll('[data-grip]').forEach(b=>tfGrip(b));
 }
 function tfGrip(b){
