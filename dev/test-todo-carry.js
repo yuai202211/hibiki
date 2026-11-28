@@ -205,6 +205,8 @@ function scheduledEntry(id) {
 // Exercise the rendered controls and their delegated click handlers, including saving a failed write.
 {
   const state = todayFixture();
+  delete state.todos.nextFirst;
+  delete state.todos.nextLast;
   const before = clone(state);
   const { app, clock } = session(state, true);
   const root = { querySelectorAll: () => [] };
@@ -230,6 +232,15 @@ function scheduledEntry(id) {
   click({ action: 'carryNo' });
   assert.deepEqual(state, before);
   clock.day = to;
+  app.tfRender(true);
+  assert.ok(page.innerHTML.includes('あと 0件'));
+  const yesterdayButton = page.innerHTML.indexOf(offer + '>昨日の未完了を今日へ');
+  assert.ok(yesterdayButton >= 0 && yesterdayButton < page.innerHTML.indexOf('id="tfPaper"'));
+  click({ carryDay: from });
+  assert.ok(page.innerHTML.includes(from + ' の未完了5件'));
+  assert.ok(page.innerHTML.includes('合成項目 9'));
+  click({ action: 'carryNo' });
+  assert.deepEqual(state, before);
   click({ action: 'search' });
   assert.ok(!page.innerHTML.includes('data-carry-day'), 'Unbounded search cannot offer bulk carry');
   click({ day: '-1' });

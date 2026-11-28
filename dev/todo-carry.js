@@ -90,10 +90,10 @@ function tfCarryControls(day){
  const preview=TF.carry;
  if(!preview)return '<button type="button" class="tf-quiet" data-carry-day="'+esc(day)+'">未完了を翌日に繰り越す</button>';
  const tasks=preview.rows.filter(x=>!x.tfDivider);
- const heading=esc(preview.day)+' の未完了'+tasks.length+'件を '+esc(preview.to)+' に移しますか？';
+ const heading=tasks.length?esc(preview.day)+' の未完了'+tasks.length+'件を '+esc(preview.to)+' に移しますか？':esc(preview.day)+' から繰り越せるToDoはありません。';
  const excluded=preview.skipped.length?'<p>日記などに紐づくため元の日に残す項目：'+preview.skipped.map(x=>esc(x.t)).join('、')+'</p>':'';
  return '<section class="tf-panel"><b>'+heading+'</b>'+excluded+
-  (tasks.length?'<p>翌日のToDoの末尾に、今の順番で追加します。</p>':'')+
+  (tasks.length?'<ul>'+tasks.map(x=>'<li>'+esc(x.t)+'</li>').join('')+'</ul><p>翌日のToDoの末尾に、今の順番で追加します。</p>':'')+
   '<div class="tf-actions"><button id="tfCarryNo" class="tf-quiet" data-action="carryNo">戻る</button>'+
   (tasks.length?'<button class="tf-primary" data-action="carryYes">はい、繰り越す</button>':'')+'</div></section>';
 }
@@ -101,7 +101,11 @@ function tfCarrySection(today,pending,matches){
  if(TF.carrySavePending)return '<button class="tf-quiet" data-action="retryCarrySave">端末保存を再試行</button>';
  if(TF.edit)return '';
  if(TF.carry)return tfCarryControls(TF.carry.day);
- if(!TF.search)return pending.length?tfCarryControls(today):'';
+ if(!TF.search){
+  const yesterday=addDays(today,-1);
+  return '<div class="tf-actions" style="margin:0 0 16px"><button type="button" class="tf-quiet" data-carry-day="'+esc(yesterday)+'">昨日の未完了を今日へ</button>'+
+   (pending.length?tfCarryControls(today):'')+'</div>';
+ }
  const exactDay=TF.from&&TF.from===TF.to&&TF.from<=today;
  if(!exactDay||TF.q.trim()||TF.status==='done')return '';
  return matches.some(x=>!x.quit&&!tdHib(x)&&!tdDone(x))?tfCarryControls(TF.from):'';
