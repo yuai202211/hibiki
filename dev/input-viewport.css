@@ -1,0 +1,17 @@
+#cmBar #cmTa, #fpForm textarea {
+ height: 4.5em;
+ resize: none;
+ overflow-y: auto !important;
+}
+#sheet textarea, #sheet2 textarea {overflow-y: auto !important}
+@media (max-width: 499px), (pointer: coarse) {
+ .app textarea {
+  max-height: var(--input-room, 48dvh);
+  overflow-y: auto !important;
+  overscroll-behavior-y: contain;
+ }
+ .app :is(#scr,#sheet,#sheet2,.page-body):focus-within {
+  overflow-anchor: none;
+  scroll-behavior: auto;
+ }
+}

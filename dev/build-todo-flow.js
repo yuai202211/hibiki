@@ -7,10 +7,20 @@ module.exports=function(h){
  h=h.slice(0,start)+'function renderTodoPage(){return tfRender();}\n'+h.slice(end);
  rep("if(!pb||pb.querySelector('.pln-wrap'))return;","if(!pb||pb.querySelector('.tf-root')||pb.querySelector('.pln-wrap'))return;");
  rep('function closePage(){','function closePage(){try{TF.carry=null;tfSaveDraft();}catch(e){}');
- rep("function taGrow(ta){if(!ta||ta._grow||ta.tagName!=='TEXTAREA')return;","function taGrow(ta){if(!ta||ta._grow||ta.tagName!=='TEXTAREA'||ta.closest('.tf-root'))return;");
- rep("if(host.id==='page'&&pageMode==='srch')return;","if(host.id==='page'&&(pageMode==='srch'||host.querySelector('.tf-root')))return;");
- rep('function keepVisible(el){if(!kvTxt(el))return;','function keepVisible(el){if(!kvTxt(el))return;if(el.closest(".tf-root"))return tfKeepVisible(el);');
- rep("a.closest('#scr,#pane,#sheet,#sheet2')","a.closest('#scr,#pane,#sheet,#sheet2,#page .tf-root')");
+ const section=(a,b,body)=>{
+  const i=h.indexOf(a),j=h.indexOf(b,i+1);
+  if(i<0||j<0||h.indexOf(a,i+1)>=0)throw Error('input viewport anchor: '+a);
+  h=h.slice(0,i)+body+'\n'+h.slice(j);
+ };
+ rep("function taGrow(ta){if(!ta||ta._grow||ta.tagName!=='TEXTAREA')return;","function taGrow(ta){if(!ta||ta._grow||ta.tagName!=='TEXTAREA'||mobileInputLayout()||ta===document.activeElement||ta.closest('#sheet,#sheet2,.tf-root'))return;");
+ section('function kbOn(host)','const kvTxt=', '');
+ section('function kvCoverTop(el,top0)','const CMB=',fs.readFileSync(path.join(__dirname,'input-viewport.js'),'utf8'));
+ section('function kvSheetTop(el)','function iosSw(', '');
+ rep("a.closest('#scr,#pane,#sheet,#sheet2')","a.closest('#scr,#pane,#sheet,#sheet2,#page')");
+ rep('if(f){try{f.scrollIntoView({block:\'center\'});}catch(e){}hitoFocus(f);}','if(f)hitoFocus(f);');
+ rep('try{el.focus();const n=String(el.value', 'try{el.focus({preventScroll:true});const n=String(el.value');
+ rep("setTimeout(()=>{if(!sh.contains(ctl)&&!nx)return;","setTimeout(()=>{if(kvTxt(document.activeElement)||!sh.contains(ctl))return;");
+ rep("top=()=>{try{sh.scrollTop=0;}","top=()=>{try{if(!sh.contains(document.activeElement))sh.scrollTop=0;}");
  rep('function openTodoPage(){closeSheet();',"function openTodoPage(){TF.top=true;TF.tools=false;TF.search=false;TF.confirm='';closeSheet();");
  rep("$('teDone').onclick=()=>{save();closeSub();tdComplete(id);if(after)after();};","$('teDone').onclick=()=>{save();closeSub();if(pageMode==='todo'&&$('page').querySelector('.tf-root')){tfComplete(id,false);return;}tdComplete(id);if(after)after();};");
  rep("t.closest('input,textarea,select,[contenteditable=\"true\"],.scrub,.mg-ghost')","t.closest('input,textarea,select,[contenteditable=\"true\"],.scrub,.mg-ghost,.tf-grip')");
@@ -19,7 +29,7 @@ module.exports=function(h){
  const nav=/(<button[^>]*id="navTodo"[\s\S]*?<span>)予定(<\/span>)/;if(!nav.test(h))throw Error('todo nav missing');h=h.replace(nav,'$1ToDo$2');
  // Replace the old renderer instead of retaining two full list implementations.
  fs.writeFileSync(path.join(__dirname,'../todo-flow.css'),fs.readFileSync(path.join(__dirname,'todo-flow.css')));
- rep('</style>','</style>\n<link rel="stylesheet" href="./todo-flow.css?v=c50.39">\n<script src="./dev/todo-carry.js?v=c50.37"></script>\n<script src="./dev/todo-single.js?v=c50.39"></script>');
+ rep('</style>',fs.readFileSync(path.join(__dirname,'input-viewport.css'),'utf8')+'</style>\n<link rel="stylesheet" href="./todo-flow.css?v=c50.39">\n<script src="./dev/todo-carry.js?v=c50.37"></script>\n<script src="./dev/todo-single.js?v=c50.39"></script>');
  rep('\nboot();','\n'+fs.readFileSync(path.join(__dirname,'todo-flow.js'),'utf8')+'\nboot();');
  return h;
 };

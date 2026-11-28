@@ -1,24 +1,9 @@
 /* The four-field diary preparation uses the existing per-day prep collection. */
 var FP_DRAFTS={},FP_EDIT='',FP_SIG='',FP_FOCUS=null,FP_SCROLL='',FP_EDIT_PART='';
-var FP_VIEW_TIMER=0;
-function fpInputViewport(){const app=$('app'),a=document.activeElement;if(!app)return;
-const active=!!(a&&a.matches&&a.matches('#fpForm input,#fpForm textarea')&&window.innerWidth<500);
-app.classList.toggle('fp-typing',active);if(!active)return;
-const sc=$('scr');if(!sc)return;const vv=window.visualViewport,r=a.getBoundingClientRect(),sr=sc.getBoundingClientRect();
-const top=Math.max(vv?vv.offsetTop:0,sr.top)+12,bottom=Math.min(vv?vv.offsetTop+vv.height:window.innerHeight,sr.bottom)-12;
-const field=a.closest('.fp-field'),label=field&&field.querySelector('label'),lr=label&&label.getBoundingClientRect();
-const start=lr&&r.bottom-lr.top<bottom-top?lr.top:r.top;
-if(r.bottom>bottom)sc.scrollTop+=Math.ceil(r.bottom-bottom);else if(start<top)sc.scrollTop-=Math.ceil(top-start);
-}
-function fpInputViewportSoon(){if(!$('app'))return;clearTimeout(FP_VIEW_TIMER);FP_VIEW_TIMER=setTimeout(fpInputViewport,30);}
-document.addEventListener('focusin',fpInputViewportSoon);
-document.addEventListener('focusout',fpInputViewportSoon);
-if(typeof window!=='undefined'){window.addEventListener('resize',fpInputViewportSoon);if(window.visualViewport){window.visualViewport.addEventListener('resize',fpInputViewportSoon);window.visualViewport.addEventListener('scroll',fpInputViewportSoon);}}
 function fpDay(){const t=todayStr();return new Date().getHours()>=22?addDays(t,1):t;}
 function fpRecord(d){const p=(state.prep||{})[d];return p&&!p.del?p:null;}
 function fpComplete(p){return !!(p&&!p.del&&!p.skip&&!p.quit&&String(p.to||'').trim()&&String(p.tr||'').trim()&&/^([01]\d|2[0-3]):[0-5]\d$/.test(p.dep||'')&&prepDos(p)[0]);}
 function fpKey(d){return 'hibiki-first-step-draft|'+(typeof CL!=='undefined'&&CL.uid?CL.uid:'local')+'|'+d;}
-function fpTextFit(){['fpHeading','fpTask'].forEach(id=>{const el=$(id);if(el&&el.tagName==='TEXTAREA'){el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px';}});}
 function fpDraft(d){const k=fpKey(d),p=fpRecord(d)||{};if(FP_DRAFTS[k]){const x=FP_DRAFTS[k];if(!x.headingDirty)x.heading=String(p.fpHeading||'');return x;}
 let x=null;try{x=JSON.parse(localStorage.getItem(k)||'null');}catch(e){}
 if(!x||x.d!==d||!x.dirty||['to','tr','dep','task'].some(f=>typeof x[f]!=='string'))x={d,to:p.to||'',tr:p.tr||'',dep:p.dep||'',task:prepDos(p)[0]||'',tid:(p.dsi||[])[0]||'',dirty:false};
@@ -42,7 +27,7 @@ return '<section class="fp-card" id="fpCard" data-date="'+esc(d)+'">'+hd+'<p cla
 '<div class="fp-task-field"'+(route?' style="display:none"':'')+'><div class="fp-eyebrow">④ 最初にやる事</div><div class="fp-field fp-heading-field"><label for="fpHeading">大タイトル</label><textarea id="fpHeading" rows="1" placeholder="例：ノート・手帳の整理">'+esc(dr.heading||'')+'</textarea><button type="button" class="fp-heading-save" id="fpHeadingSave">タイトルだけ保存</button></div><div class="fp-field fp-detail-field"><label for="fpTask">やる事の詳細（1行）</label><textarea id="fpTask" rows="1" placeholder="例：メールを1件返す" aria-describedby="fpTaskHelp">'+esc(first)+'</textarea><small id="fpTaskHelp">すぐに取りかかれて、短い時間で終わるものを1つだけ決めてください。</small></div>'+(opts.length?'<details><summary>やる事から大タイトルを選ぶ</summary><small>詳細の1行はそのまま残ります。</small><div class="fp-options">'+opts.map(x=>'<button type="button" class="chip" data-fptodo="'+esc(x.id)+'">'+esc(x.t)+'</button>').join('')+'</div></details>':'')+'</div>'+
 '<p class="fp-error" id="fpError" role="alert"></p><button type="submit" class="savebtn">'+(route?'場所・時間の変更を保存':fpComplete(p)?'変更を保存':'これで'+esc(lab)+'の準備を確定する')+'</button></form></section>';}
 function fpCapture(){const card=$('fpCard'),form=$('fpForm');if(!card||!form)return;const d=card.dataset.date,x=fpDraft(d);x.to=$('fpTo').value;x.dep=$('fpDep').value;x.task=$('fpTask').value;if(x.headingDirty&&$('fpHeading'))x.heading=$('fpHeading').value;if(x.dirty)fpRemember(x);}
-function fpReadInput(d){const x=fpDraft(d);x.to=$('fpTo').value;x.dep=$('fpDep').value;const task=$('fpTask').value;if(task!==x.task)x.tid='';x.task=task;const h=$('fpHeading');if(h&&h.value!==x.heading){x.heading=h.value;x.headingDirty=true;}x.dirty=true;FP_EDIT=d;fpRemember(x);fpTextFit();fpInputViewportSoon();}
+function fpReadInput(d){const x=fpDraft(d);x.to=$('fpTo').value;x.dep=$('fpDep').value;const task=$('fpTask').value;if(task!==x.task)x.tid='';x.task=task;const h=$('fpHeading');if(h&&h.value!==x.heading){x.heading=h.value;x.headingDirty=true;}x.dirty=true;FP_EDIT=d;fpRemember(x);}
 function fpSaveHeading(d,heading){heading=String(heading||'').trim();const x=fpDraft(d);x.heading=heading;x.headingDirty=false;fpRemember(x);mutate(()=>{state.prep=state.prep||{};state.prep[d]=Object.assign({},state.prep[d]||{},{fpHeading:heading,ts:Date.now()});});toast('✓ 大タイトルを保存した');}
 function fpSaveRoute(d){const x=fpDraft(d),to=x.to.trim(),prior=fpRecord(d);if(!prior)return false;
 if(!to||!x.tr||!/^([01]\d|2[0-3]):[0-5]\d$/.test(x.dep)){const e=$('fpError');if(e)e.textContent='行き先・移動手段・出発時刻を入れてください。';return false;}
@@ -63,7 +48,7 @@ function fpBind(pane){const card=pane.querySelector('#fpCard');if(!card)return;c
 const form=card.querySelector('#fpForm');if(form){form.oninput=()=>fpReadInput(d);form.onchange=()=>fpReadInput(d);form.onsubmit=e=>{e.preventDefault();fpReadInput(d);if(FP_EDIT_PART==='route')fpSaveRoute(d);else fpSave(d);};}
 const headingSave=card.querySelector('#fpHeadingSave');if(headingSave)headingSave.onclick=()=>fpSaveHeading(d,$('fpHeading').value);
 card.querySelectorAll('[data-fptr]').forEach(b=>b.onclick=()=>{fpReadInput(d);const x=fpDraft(d);x.tr=x.tr===b.dataset.fptr?'':b.dataset.fptr;fpRemember(x);card.querySelectorAll('[data-fptr]').forEach(c=>{const on=c.dataset.fptr===x.tr;c.classList.toggle('sel',on);c.setAttribute('aria-pressed',String(on));});});
-card.querySelectorAll('[data-fptodo]').forEach(b=>b.onclick=()=>{const todo=(state.todos||{})[b.dataset.fptodo];if(!todo||todo.del)return;fpReadInput(d);const x=fpDraft(d);x.heading=todo.t;x.headingDirty=true;fpRemember(x);$('fpHeading').value=x.heading;fpTextFit();});
+card.querySelectorAll('[data-fptodo]').forEach(b=>b.onclick=()=>{const todo=(state.todos||{})[b.dataset.fptodo];if(!todo||todo.del)return;fpReadInput(d);const x=fpDraft(d);x.heading=todo.t;x.headingDirty=true;fpRemember(x);$('fpHeading').value=x.heading;});
 card.querySelectorAll('[data-fp]').forEach(b=>b.onclick=()=>{const a=b.dataset.fp;if(a==='edit'||a==='route'){FP_EDIT=d;FP_EDIT_PART=a==='route'?'route':'';fpForget(d);FP_SCROLL=a==='route'?'fpTo':'fpHeading';render();return;}if(d!==todayStr())return;const p=fpRecord(d);if(!p)return;
 if(a==='start'){mutate(()=>{state.prep[d]=Object.assign({},state.prep[d],{fpStart:Date.now(),ts:Date.now()});});}
 else if(a==='finish'){prepDoSet(0,1);const id=prepTdId(p,0);if(id&&(state.todos||{})[id]&&!tdDone(state.todos[id]))tdComplete(id,true);toast('✓ 最初の1つ、終わった！');}
@@ -75,7 +60,7 @@ else if(a==='unlink'){mutate(()=>{state.prep[d]=Object.assign({},state.prep[d],{
 });}
 function fpBeforeRender(){fpCapture();const a=document.activeElement;FP_FOCUS=a&&a.closest&&a.closest('#fpForm')?{id:a.id,start:a.selectionStart,end:a.selectionEnd}:null;}
 function fpAfterRender(){const f=FP_FOCUS;FP_FOCUS=null;if(f&&$(f.id)){try{$(f.id).focus({preventScroll:true});if(f.start!==null)$(f.id).setSelectionRange(f.start,f.end);}catch(e){}}
-fpTextFit();fpInputViewportSoon();
+
 if(FP_SCROLL){const el=$(FP_SCROLL),sc=$('scr');FP_SCROLL='';if(el&&sc){const target=el.closest('.fp-field')||el;sc.scrollTop+=target.getBoundingClientRect().top-sc.getBoundingClientRect().top-16;}}
 const card=$('fpCard');if(!card)return;const d=card.dataset.date,missing=!fpComplete(fpRecord(d)),sig=d+'|'+(new Date().getHours()>=23?'late':'open')+'|'+missing;
 if(missing&&FP_SIG!==sig&&!fpBusy()){const pane=$('pane');if(pane)pane.scrollTop=0;ui._jump=null;}FP_SIG=sig;}

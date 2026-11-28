@@ -171,14 +171,6 @@ function tfGrip(b){
  b.onkeydown=ev=>{if(!['ArrowUp','ArrowDown'].includes(ev.key))return;ev.preventDefault();const ids=[...$('tfList').children].map(x=>x.dataset.row),i=ids.indexOf(b.dataset.grip),j=i+(ev.key==='ArrowUp'?-1:1);if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];tfReorder(ids);tfRender(true);const el=$('page').querySelector('[data-grip="'+b.dataset.grip+'"]');if(el)el.focus();};
 }
 function tfStamp(){return todayStr()+JSON.stringify(state.todos||{})+JSON.stringify(state.memos||{});}
-function tfKeepVisible(el){
- if(document.activeElement!==el||!el.isConnected||TF.composing)return;
- const sc=el.closest('.page-body');if(!sc)return;
- const vv=window.visualViewport,s=sc.getBoundingClientRect(),top=Math.max(s.top,vv?vv.offsetTop:0)+8,bot=Math.min(s.bottom,vv?vv.offsetTop+vv.height:window.innerHeight)-8;
- if(el.tagName==='TEXTAREA'){const cap=Math.max(80,bot-top-8)+'px';if(el.style.maxHeight!==cap)el.style.maxHeight=cap;}
- const r=el.getBoundingClientRect();let dy=r.bottom>bot?r.bottom-bot:r.top<top?r.top-top:0;
- if(Math.abs(dy)>2)sc.scrollTop+=Math.round(dy);
-}
 function tfRefresh(){
  const root=$('page')&&$('page').querySelector('.tf-root');if(!root||pageMode!=='todo'||TF.busy||TF.drag||TF.edit||TF.confirm||TF.search||root.contains(document.activeElement))return;
  const s=tfStamp();if(s!==TF.stamp){if(TF.draft&&!TF.draft.text&&TF.draft.day!==todayStr())TF.draft=null;tfRender(true);}
