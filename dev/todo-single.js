@@ -1,9 +1,15 @@
 /* Add one item directly to today's ordered list. */
+function tfListHeader(day,count){
+ const toggle=TF.search?'':'<button type="button" class="tf-primary" id="tfToolsToggle" aria-controls="tfTools" aria-expanded="'+!!TF.tools+'">'+(TF.tools?'閉じる':'＋ 追加')+'</button>';
+ return '<header class="tf-head"><div><small>'+esc(day)+'</small><h1>今日のToDo</h1></div>'+toggle+
+  '<div><b class="tf-count">'+(TF.search?'検索 ':'あと ')+count+'件</b><button class="tf-quiet" data-action="search">🔍 検索</button></div></header>';
+}
+
 function tfSingleSection(){
  const draft=TF.single;
  if(!draft||draft.owner!==tfKey()){
   TF.single=null;
-  return '<button type="button" class="tf-primary" id="tfAddOne" style="width:100%;margin-bottom:16px">＋ 1件追加</button>';
+  return '<button type="button" class="tf-quiet" id="tfAddOne" style="margin-bottom:12px">＋ 1件追加</button>';
  }
  return '<form class="tf-panel" id="tfSingleForm"><label>大タイトル<input id="tfSingleTitle" required type="text" value="'+esc(draft.title)+'"></label>'+
   '<label>簡単な内容（任意）<textarea id="tfSingleBody" rows="2">'+esc(draft.body)+'</textarea></label>'+
@@ -11,6 +17,16 @@ function tfSingleSection(){
   '<button type="submit" class="tf-primary">追加する</button></div></form>';
 }
 function tfBindSingle(){
+ const toggle=$('tfToolsToggle');
+ if(toggle)toggle.onclick=event=>{
+  event.stopPropagation();
+  TF.tools=!TF.tools;
+  const tools=$('tfTools');
+  tools.hidden=!TF.tools;
+  toggle.setAttribute('aria-expanded',String(TF.tools));
+  toggle.textContent=TF.tools?'閉じる':'＋ 追加';
+  if(TF.tools)$('tfPaper').open=true;
+ };
  const open=$('tfAddOne');
  if(open){
   open.onclick=()=>{
@@ -21,6 +37,7 @@ function tfBindSingle(){
   return;
  }
  const form=$('tfSingleForm'), draft=TF.single;
+ if(!form)return;
  const title=$('tfSingleTitle'), body=$('tfSingleBody');
  title.oninput=()=>{draft.title=title.value;title.setCustomValidity('');};
  body.oninput=()=>{draft.body=body.value;};
@@ -43,7 +60,7 @@ function tfBindSingle(){
    }
    if(localSaveFail){$('tfSingleStatus').textContent='端末に保存できませんでした。もう一度「追加する」を押してください。';return;}
   }finally{TF.busy=false;}
-  TF.single=null;
+  TF.single=null;TF.tools=false;
   tfRender(true);
   const card=$('tfList').querySelector('[data-row="'+draft.id+'"]');
   if(card)card.scrollIntoView({block:'nearest'});

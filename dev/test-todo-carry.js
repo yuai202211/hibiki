@@ -6,6 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const flow = fs.readFileSync(path.join(__dirname, 'todo-flow.js'), 'utf8');
+const single = fs.readFileSync(path.join(__dirname, 'todo-single.js'), 'utf8');
 const carry = fs.readFileSync(path.join(__dirname, 'todo-carry.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const htmlLines = html.split(/\r?\n/);
@@ -39,7 +40,7 @@ function session(state, render = false) {
   });
   vm.runInContext([
     ...['pad', 'fmt', 'parseD', 'addDays', 'esc', 'tdHib'].map(n => line('const ' + n + '=')),
-    ...['tdAll', 'tdRowOf', 'tdDone', 'tdPinnedOn'].map(n => line('function ' + n + '(')), flow, carry
+    ...['tdAll', 'tdRowOf', 'tdDone', 'tdPinnedOn'].map(n => line('function ' + n + '(')), flow, carry, single
   ].join('\n'), context);
   // Headless confirmation uses the real request and commit functions; no personal storage or networking.
   if (!render) context.tfRender = () => {};
