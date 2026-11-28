@@ -1,8 +1,8 @@
 /* HIBIKI Service Worker：オフラインでも開けるようにする。
    index.html は「まずネット、だめならキャッシュ」（新しい版をすぐ拾う）。アイコン類は「キャッシュ優先」。
    データ（Supabase の API）と写真はここでは触らない（アプリが自分で端末に控える）。 */
-const VER='hibiki-c50.37';
-const CORE=['./','./index.html','./todo-flow.css?v=c50.35','./dev/todo-carry.js?v=c50.37','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-512-maskable.png','./apple-touch-icon.png'];
+const VER='hibiki-c50.38';
+const CORE=['./','./index.html','./todo-flow.css?v=c50.35','./dev/todo-carry.js?v=c50.37','./dev/todo-single.js?v=c50.38','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-512-maskable.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VER).then(c=>c.addAll(CORE).catch(()=>{})).then(()=>self.skipWaiting()));
 });

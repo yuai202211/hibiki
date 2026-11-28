@@ -101,6 +101,7 @@ function tfRender(force){
  const matches=TF.search?tfRows().filter(tfMatch).sort((a,b)=>tfDate(b).localeCompare(tfDate(a))||tfOrder(a,b)):(today.length?active:[]);
  const p=tfParse(TF.draft.text),originals=Object.entries(state.memos||{}).filter(([,m])=>m&&!m.del&&m.tfDraft&&m.tfDay===t);
  let h='<div class="page-head"><button class="bk" id="pgBk">‹ 戻る</button><span class="tt">ToDo</span><span></span></div><div class="page-body"><div class="tf-root"><header class="tf-head"><div><small>'+esc(t)+'</small><h1>今日のToDo</h1></div><div><b class="tf-count">'+(TF.search?'検索 '+matches.length+'件':'あと '+today.length+'件')+'</b><button class="tf-quiet" data-action="search">🔍 検索</button></div></header>';
+ if(!TF.search)h+=typeof tfSingleSection==='function'?tfSingleSection():'<p>1件追加を読み込めません。再読み込みしてください。</p>';
  if(typeof tfCarrySection==='function')h+=tfCarrySection(t,today,matches);else h+='<p>繰り越しボタンを読み込めません。HIBIKIを開き直してください。</p>';
  if(TF.search)h+='<section class="tf-panel"><label>キーワード<input id="tfQ" value="'+esc(TF.q)+'" placeholder="タイトル・内容・元のメモ"></label><div class="tf-dates"><label>いつから<input type="date" id="tfFrom" value="'+esc(TF.from)+'"></label><label>いつまで<input type="date" id="tfTo" value="'+esc(TF.to)+'"></label></div><div class="tf-actions"><button class="tf-quiet" data-day="0">今日</button><button class="tf-quiet" data-day="-1">昨日</button><button class="tf-quiet" data-day="all">全期間</button></div><label>状態<select id="tfStatus">'+[['all','すべて'],['done','完了'],['open','未完了']].map(([v,l])=>'<option value="'+v+'"'+(TF.status===v?' selected':'')+'>'+l+'</option>').join('')+'</select></label><small>ToDoの日付・言葉・状態で探せます。</small><button class="tf-primary" data-action="find">検索する</button><button class="tf-link" data-action="today">今日の一覧に戻る</button></section>';
  else h+='<details class="tf-paper" id="tfPaper"'+(TF.paper?' open':'')+'><summary>自由メモ・追記</summary><div class="tf-inside">'+(TF.draft.day!==t?'<small>'+esc(TF.draft.day)+' の入力を復元しました。この日付に反映します。</small>':'')+'<textarea id="tfRaw" rows="5" placeholder="・大タイトル&#10;簡単な内容&#10;&#10;・次の大タイトル">'+esc(TF.draft.text)+'</textarea><div class="tf-hint"><span>「・」で次の項目。続く文章が内容。</span><span id="tfParseCount">反映する項目：'+p.items.filter(x=>!x.divider).length+'件</span></div><small id="tfSave">'+(TF.draft.dirty?'下書きを保存中…':'下書きは自動保存')+'</small><button class="tf-primary" data-action="apply">↓ この内容をToDoに反映</button></div></details>';
@@ -117,6 +118,7 @@ function tfRender(force){
  tfBind(pg);if(!TF.search){const pl=pg.querySelector('.pln-wrap');if(pl)plnBind(pl);}pg.querySelector('.page-body').scrollTop=scroll;TF.stamp=tfStamp();
 }
 function tfBind(pg){
+ if(!TF.search&&typeof tfBindSingle==='function')tfBindSingle();
  const raw=$('tfRaw');if(raw)raw.oninput=()=>{tfInput(raw.value);if(TF.composing)return;const p=tfParse(raw.value);$('tfParseCount').textContent=p.error||'反映する項目：'+p.items.filter(x=>!x.divider).length+'件';$('tfSave').textContent='下書きを保存中…';};
  pg.querySelectorAll('.tf-root input,.tf-root textarea').forEach(el=>{
   el.oncompositionstart=()=>{TF.composing=true;clearTimeout(TF.timer);};
