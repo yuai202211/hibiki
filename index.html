@@ -2536,6 +2536,7 @@ input.pin,textarea.pin{color:#14181f!important;-webkit-text-fill-color:#14181f!i
 .fp-heading-field #fpHeading{font-size:18px;font-weight:700;line-height:1.65;color:#244b38}.fp-heading-save{align-self:flex-end;border:1px solid #bfdcc9;background:var(--card);border-radius:20px;color:#417254;font-size:11px;min-height:32px;padding:4px 12px}.fp-detail-field{padding-top:14px;border-top:1px solid #d4e5d9}
 @media(max-width:360px){.fp-card{padding:16px 12px}.fp-task-field{padding:13px}.fp-card .fp-welcome h2{font-size:25px}}
 
+.slpbar.night-goal{border:2px solid currentColor}.night-goal .sb-t strong,.night-goal .sb-t small{display:block}.night-goal .sb-t strong{font-size:17px}.night-goal .sb-t small{font-size:13px}.app:has(:is(input,textarea,select,[contenteditable=true]):focus) .slpbar.night-goal{display:none!important}
 .wm-note{color:#6d628a;font-size:12px;line-height:1.6;padding:2px 4px 6px;font-weight:700}
 .wk-multi .wk-o button{white-space:normal;overflow-wrap:anywhere;max-width:100%;min-height:40px}
 .wk-multi .wk-h small{display:block;width:100%;font-weight:600}
@@ -3098,6 +3099,7 @@ if(src.rdtxt&&typeof src.rdtxt==='object'&&(!out.rdtxt||((src.rdtxt.ts||0)>(out.
 if(src.daily5&&typeof src.daily5==='object'&&(!out.daily5||((src.daily5.ts||0)>(out.daily5.ts||0))))out.daily5=src.daily5;
 for(const d in (src.ckcnt||{})){const nu=src.ckcnt[d];if(!nu)continue;out.ckcnt=out.ckcnt||{};const cur=out.ckcnt[d];if(!cur||((nu.ts||0)>(cur.ts||0)))out.ckcnt[d]=nu;}
 for(const d in (src.ckin||{})){const nu=src.ckin[d];if(!nu)continue;out.ckin=out.ckin||{};const cur=out.ckin[d];if(!cur){out.ckin[d]=nu;continue;}out.ckin[d]=slotMerge(cur,nu);}
+if(src.nightGoal&&(!out.nightGoal||src.nightGoal.ts>out.nightGoal.ts))out.nightGoal=src.nightGoal;
 if(src.alarm&&typeof src.alarm==='object'&&(!out.alarm||((src.alarm.ts||0)>(out.alarm.ts||0))))out.alarm=src.alarm;
 if(src.goal&&typeof src.goal==='object'&&(!out.goal||((src.goal.ts||0)>(out.goal.ts||0))))out.goal=src.goal;
 if(src.rew&&typeof src.rew==='object'&&(!out.rew||((src.rew.ts||0)>(out.rew.ts||0))))out.rew=src.rew;
@@ -5103,7 +5105,7 @@ row('grey','#c3c8d4','⚪ クラウド未接続','claude.aiにログインして
 '<button class="savebtn" id="syncNow">☁ いまクラウドに保存（画面が読み直される）</button>'+
 '<button class="bkbtn" id="rescueNow">🛟 過去バージョンから救出を再実行</button>'+
 (typeof clSyncDiagHtml==='function'?clSyncDiagHtml():'')+
-'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.40）：'+
+'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.41）：'+
 '版庫 '+(function(){try{return state.vprobe?((state.vprobe.ok?'OK':'NG')+'('+state.vprobe.note+')'):'未検証';}catch(e){return '?';}})()+'<br>'+
 '起動 '+esc(BOOTLOG)+'<br>'+
 '保存エラー '+esc(PUBERR||'なし')+(permFail?'〔自動送信停止中。☁で再開／容量超過なら写真整理が必要〕':'')+(VERSFAIL?'〔版台帳の記録失敗〕':'')+'<br>'+
@@ -9472,18 +9474,18 @@ const o={bath:ok(a.bath)?a.bath:'22:00',bed:ok(a.bed)?a.bed:'02:00',wake:ok(a.wa
 SLEEP_BED=o.bed;SLEEP_WAKE=o.wake;return o;}
 function alarmSummary(){const A=alarmCfg();return '風呂 '+A.bath+'・寝る '+A.bed+'・起きる '+A.wake+'・夜ごはん '+A.meal+'〜・仮眠 '+A.nap+'分・首都高 '+A.j1s+'〜'+A.j1e+'／'+A.j2s+'〜'+A.j2e;}
 function openAlarmSheet(){const A=alarmCfg();const row=(id,ic,lb,v,t)=>'<div class="al-row"><span>'+ic+' '+lb+'</span>'+(t==='n'?'<input type="number" id="'+id+'" min="5" max="240" inputmode="numeric" value="'+v+'">分':'<input type="time" id="'+id+'" step="300" lang="ja-JP" value="'+v+'">')+'</div>';
-openSub('<div class="sh-time"><span>⏰ 注意の時刻</span></div><div class="sh-note" style="text-align:left">札・帯・ムダの数え方がこの時刻で変わる。自由に変えていい（本人決定 2026-10-06）</div>'+
+openSub('<div class="sh-time"><span>⏰ 注意の時刻</span></div><button class="chip" id="ngOpen">🌙 一晩の睡眠目標</button><div class="sh-note" style="text-align:left">札・帯・ムダの数え方がこの時刻で変わる。自由に変えていい（本人決定 2026-10-06）</div>'+
 row('alBath','🛁','風呂に入り始める',A.bath)+row('alBed','💤','寝る（過ぎたら夜更かし）',A.bed)+row('alWake','🌞','起きる（過ぎたら寝坊）',A.wake)+row('alMeal','🍚','夜ごはんの締切（これ以降はムダ）',A.meal)+row('alNap','😴','仮眠はここまで',A.nap,'n')+
 '<div class="sh-note" style="text-align:left;margin-top:8px">🛣 首都高の渋滞（平日・目安。土日祝は出さない）</div>'+row('alJ1s','🛣','朝（都心向き）始まり',A.j1s)+row('alJ1e','🛣','朝 終わり',A.j1e)+row('alJ2s','🛣','夕方（郊外向き）始まり',A.j2s)+row('alJ2e','🛣','夕方 終わり',A.j2e)+
 '<div class="sh-btns"><button class="delbtn" id="alNo">やめる</button><button class="savebtn" id="alOk">これにする</button></div><div class="sr-r" style="margin-top:8px"><button class="chip" id="alDef">↺ 既定に戻す</button></div>',null);
-$('alNo').onclick=closeSub;$('alDef').onclick=function(){spArm(this,'もう一度で既定に戻す',()=>{mutate(()=>{state.alarm={m21:1,ts:Date.now()};});alarmCfg();closeSub();toast('⏰ 既定に戻した：'+alarmSummary());});};$('alOk').onclick=()=>{const g=id=>(($(id)||{}).value||'').trim();const v={bath:g('alBath')||A.bath,bed:g('alBed')||A.bed,wake:g('alWake')||A.wake,meal:g('alMeal')||A.meal,nap:Number(g('alNap'))||A.nap,j1s:g('alJ1s')||A.j1s,j1e:g('alJ1e')||A.j1e,j2s:g('alJ2s')||A.j2s,j2e:g('alJ2e')||A.j2e,m21:1,ts:Date.now()};mutate(()=>{state.alarm=v;});alarmCfg();closeSub();toast('⏰ '+alarmSummary());};}
+$('ngOpen').onclick=()=>openNightGoal();$('alNo').onclick=closeSub;$('alDef').onclick=function(){spArm(this,'もう一度で既定に戻す',()=>{mutate(()=>{state.alarm={m21:1,ts:Date.now()};});alarmCfg();closeSub();toast('⏰ 既定に戻した：'+alarmSummary());});};$('alOk').onclick=()=>{const g=id=>(($(id)||{}).value||'').trim();const v={bath:g('alBath')||A.bath,bed:g('alBed')||A.bed,wake:g('alWake')||A.wake,meal:g('alMeal')||A.meal,nap:Number(g('alNap'))||A.nap,j1s:g('alJ1s')||A.j1s,j1e:g('alJ1e')||A.j1e,j2s:g('alJ2s')||A.j2s,j2e:g('alJ2e')||A.j2e,m21:1,ts:Date.now()};mutate(()=>{state.alarm=v;});alarmCfg();closeSub();toast('⏰ '+alarmSummary());};}
 function sleepStreak(by,endDay){
 by=by||sleepSessions();let d=endDay||todayStr(),n=0;
 if(!sleepDay(d,by))d=addDays(d,-1);
 while(true){const sd=sleepDay(d,by);if(!sd||!sd.good)break;n++;d=addDays(d,-1);if(n>3650)break;}
 return n;
 }
-function sleepBedPill(){
+function sleepBedPill(){if(nightNotice(state?.nightGoal,Date.now()))return "";
 try{
 if(openSleep())return '';
 const now=new Date(),hh=now.getHours(),mm=now.getMinutes(),A=alarmCfg(),bH=Number(A.bed.slice(0,2)),bM=Number(A.bed.slice(3)),tH=Number(A.bath.slice(0,2)),tM=Number(A.bath.slice(3));
@@ -9553,7 +9555,64 @@ mvBtnTick();
 wrFit();
 sleepBarTick();
 }
+// A private, dated wake-up goal. All displayed times are Japan Standard Time.
+const nightHour=3600000;
+function nightClock(ms){return new Date(ms+9*nightHour).toISOString().slice(11,16);}
+function nightTimes(goal){
+if(!goal||goal.del||!/^\d{4}-\d{2}-\d{2}$/.test(goal.day)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(goal.wake))return null;
+const wake=Date.parse(goal.day+'T'+goal.wake+':00+09:00');
+if(!Number.isFinite(wake)||new Date(wake+9*nightHour).toISOString().slice(0,10)!==goal.day)return null;
+return {notice:wake-10*nightHour,read:wake-7.5*nightHour,bed:wake-7*nightHour,wake};
+}
+function nightNotice(goal,now){
+const t=nightTimes(goal);
+if(!t||now<t.notice||now>=t.wake)return null;
+const phase=now<t.read?'plan':now<t.bed?'read':'bed';
+const words={
+plan:[nightClock(t.bed)+'までに眠る！',nightClock(t.read)+'に熊谷手帳を読んで、寝る準備。'],
+read:['仕事はここまで。熊谷手帳を開こう。',nightClock(t.bed)+'までに眠れるよう、寝る準備を。'],
+bed:[now<t.bed+60000?'就寝の目標時刻です。':'就寝の目標時刻を過ぎました。','今日はここまで。今から休もう。']
+};
+return {k:['night',goal.day,goal.wake,phase].join('|'),cls:'night-goal '+(phase==='bed'?'over':'warn'),act:'goal',
+txt:words[phase][0],detail:words[phase][1]+' 起床目標 '+goal.wake+'（7時間睡眠）。'};
+}
+let nightTimer=0,nightDue=0;
+function scheduleNightEdge(goal,now){
+const t=nightTimes(goal),next=t&&[t.notice,t.read,t.bed,t.bed+60000,t.wake].find(v=>v>now);
+const due=next&&next-now<2147483647?next:0;
+if(due===nightDue)return;
+clearTimeout(nightTimer);nightDue=due;
+if(due)nightTimer=setTimeout(()=>{nightDue=0;sleepBedTick();},Math.max(1,due-now));
+}
+function openNightGoal(preset){
+const saved=state.nightGoal,day=new Date(Date.now()+9*nightHour+24*nightHour).toISOString().slice(0,10);
+const goal=preset||(nightTimes(saved)?.wake>Date.now()?saved:{day,wake:alarmCfg().wake});
+openSub('<div class="sh-time"><span>🌙 一晩の睡眠目標</span></div><label class="al-row">起きる日（日本時間）<input type="date" id="ngDay" value="'+esc(goal.day)+'"></label>'+
+'<label class="al-row">起きる時刻<input type="time" id="ngWake" value="'+esc(goal.wake)+'"></label><p class="sh-note" id="ngPreview" role="status"></p>'+
+'<div class="sh-btns"><button class="delbtn" id="ngBack">戻る</button><button class="savebtn" id="ngSave">この一晩の目標を保存</button></div>',null);
+const read=()=>({day:$('ngDay').value,wake:$('ngWake').value});
+const preview=()=>{const times=nightTimes(read()),valid=times&&times.wake>Date.now();$('ngSave').disabled=!valid;
+$('ngPreview').textContent=valid?nightClock(times.read)+' 熊谷手帳 → '+nightClock(times.bed)+' 就寝 → '+nightClock(times.wake)+' 起床。アプリ内でお知らせします。':'これから起きる日と時刻を選んでください。';};
+$('ngDay').oninput=preview;$('ngWake').oninput=preview;preview();
+$('ngBack').onclick=closeSub;$('ngSave').onclick=()=>{
+const target=read();if(!(nightTimes(target)?.wake>Date.now()))return preview();
+mutate(()=>{state.nightGoal={...target,ts:Math.max(Date.now(),Number(state.nightGoal?.ts||0)+1)};});
+if(localSaveFail){$('ngPreview').textContent='端末に保存できませんでした。もう一度押してください。';return;}
+closeSub();sleepBarTick();toast(target.day+' '+target.wake+' 起床の目標を保存しました');
+};
+}
+function nightGoalLink(){
+const match=/^#sleep-goal=(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(location.hash);
+if(!match||!state)return;
+const goal={day:match[1],wake:match[2]};
+if(nightTimes(goal)){openNightGoal(goal);history.replaceState(history.state,'',location.pathname+location.search);}
+}
+window.addEventListener('hashchange',nightGoalLink);
+window.addEventListener('pageshow',()=>{nightGoalLink();sleepBarTick();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sleepBarTick();});
+
 function sleepBarInfo(){
+const nowMs=Date.now(),goal=state?.nightGoal;scheduleNightEdge(goal,nowMs);const special=nightNotice(goal,nowMs);if(special&&!openSleep())return special;
 const now=new Date(),hh=now.getHours(),mm=now.getMinutes(),t=todayStr();
 const by=sleepSessions(),sleeping=!!openSleep();
 if(!sleeping){
@@ -9576,15 +9635,15 @@ try{
 let bar=$('slpbar');
 const info=sleepBarInfo();
 const pg=$('page'),fullPage=pg.classList.contains('open')&&!pg.classList.contains('withnav');
-const hide=!info||$('ovl').classList.contains('open')||fullPage||(info.act==='sleep'&&!!$('bedPill')&&!pg.classList.contains('open'))||sleepBarDismissed(info.k);
+const hide=!info||$('ovl').classList.contains('open')||(fullPage&&info.act!=='goal')||(info.act==='sleep'&&!!$('bedPill')&&!pg.classList.contains('open'))||sleepBarDismissed(info.k);
 if(hide){if(bar)bar.remove();return;}
 if(!bar){bar=document.createElement('div');bar.id='slpbar';($('app')||document.body).appendChild(bar);}
 bar.className='slpbar '+info.cls;
 const sig=info.k+'|'+info.txt;
 if(bar.dataset.sig!==sig){
 bar.dataset.sig=sig;
-bar.innerHTML='<button class="sb-t">'+esc(info.txt)+'</button><button class="sb-x lbl" aria-label="今日は消す">✕<small class="bn">消す</small></button>';
-bar.querySelector('.sb-t').onclick=()=>{if(info.act==='sleep')quickSleepStart();else openSleepPage();};
+if(info.act==='goal'){bar.innerHTML='<div class="sb-t" role="status"><strong>'+esc(info.txt)+'</strong><small>'+esc(info.detail)+'</small></div><button class="sb-x lbl" aria-label="この注意を閉じる">✕</button>';}else bar.innerHTML='<button class="sb-t">'+esc(info.txt)+'</button><button class="sb-x lbl" aria-label="今日は消す">✕<small class="bn">消す</small></button>';
+if(info.act!=='goal')bar.querySelector('.sb-t').onclick=()=>{if(info.act==='sleep')quickSleepStart();else openSleepPage();};
 bar.querySelector('.sb-x').onclick=()=>{try{localStorage.setItem('nippo10-slpbar',info.k);}catch(e){}bar.remove();};
  }
 }catch(e){}
@@ -13847,7 +13906,7 @@ return CL_BLANK;
 const CL_EMAIL='hibiki-email',CL_AUTO='hibiki-autologin',CL_PWDAY='hibiki-pwday';
 const clGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}};
 const clSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));}catch(e){}};
-const CL_APPVER="c50.40";
+const CL_APPVER="c50.41";
 function clDailyDue(){return cloudLoggedIn()&&clGet(CL_AUTO,'0')!=='1'&&clGet(CL_PWDAY,'')!==todayStr();}
 async function clAfterLogin(){
 if(!cloudLoggedIn())return;
