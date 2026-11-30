@@ -29,7 +29,7 @@ module.exports=function(h){
  const nav=/(<button[^>]*id="navTodo"[\s\S]*?<span>)予定(<\/span>)/;if(!nav.test(h))throw Error('todo nav missing');h=h.replace(nav,'$1ToDo$2');
  // Replace the old renderer instead of retaining two full list implementations.
  fs.writeFileSync(path.join(__dirname,'../todo-flow.css'),fs.readFileSync(path.join(__dirname,'todo-flow.css')));
- rep('</style>',fs.readFileSync(path.join(__dirname,'input-viewport.css'),'utf8')+'</style>\n<link rel="stylesheet" href="./todo-flow.css?v=c50.39">\n<script src="./dev/todo-carry.js?v=c50.42"></script>\n<script src="./dev/todo-single.js?v=c50.42"></script>');
+ rep('</style>',fs.readFileSync(path.join(__dirname,'input-viewport.css'),'utf8')+'</style>\n<link rel="stylesheet" href="./todo-flow.css?v=c50.39">\n<script src="./dev/todo-carry.js?v=c50.42"></script>\n<script src="./dev/todo-single.js?v=c50.43"></script>');
  rep('\nboot();','\n'+fs.readFileSync(path.join(__dirname,'todo-flow.js'),'utf8')+'\nboot();');
  return h;
 };

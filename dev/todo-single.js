@@ -70,7 +70,7 @@ function tfBindSingle(){
 
 function tfCard(x,next){
  const id=esc(x.id),done=tdDone(x),edit=TF.edit&&TF.edit.id===x.id;
- const grip=!TF.search&&!done&&tfDate(x)===todayStr()?'<button type="button" class="tf-grip" data-grip="'+id+'" aria-label="長押しで並べ替え。上下キーでも移動">⠿</button>':'';
+ const grip=!TF.search&&!done&&tfDate(x)<=todayStr()?'<button type="button" class="tf-grip" data-grip="'+id+'" aria-label="長押しで並べ替え。上下キーでも移動">⠿</button>':'';
  if(x.tfDivider)return '<div class="tf-divider" data-row="'+id+'"><span>今日、最低ここまで</span>'+grip+'</div>';
  let h='<article class="tf-card'+(next?' tf-next':'')+'" data-row="'+id+'">';
  if(TF.search||tfDate(x)!==todayStr())h+='<small>'+esc(tfDate(x)||'日付なし')+' · '+(done?'完了':'未完了')+(x.quit?' · 保留済み':'')+'</small>';
@@ -101,9 +101,56 @@ function tfOtherDays(day){
  earlier.sort((a,b)=>tfDate(b).localeCompare(tfDate(a))||tfOrder(a,b));
  return {earlier,next:next.sort(tfOrder)};
 }
-function tfOtherSections({earlier,next}){
+function tfQueue(day,today,earlier){
+ const dividers=today.length?tfRows().filter(x=>x.tfDivider&&!x.quit&&!tdHib(x)&&tfDate(x)===day):[];
+ const rows=today.concat(dividers).sort(tfOrder).concat(earlier);
+ const sortedToday=rows.some(x=>x.tfSortedOn===day&&x.tfQueueDate===tfDate(x));
+ // Keep legacy day order until the user sorts. A changed scheduled date gets a fresh slot.
+ return rows.sort((a,b)=>{
+  if(!sortedToday&&tfDate(a)!==tfDate(b)){
+   if(tfDate(a)===day)return -1;
+   if(tfDate(b)===day)return 1;
+  }
+  const rankedA=a.tfQueueDate===tfDate(a),rankedB=b.tfQueueDate===tfDate(b);
+  if(rankedA&&rankedB)return tfOrder(a,b);
+  return Number(rankedB)-Number(rankedA);
+ });
+}
+function tfReorder(ids){
+ saveLocal(false);
+ if(localSaveFail)return false;
+ const day=todayStr(),rows=tfQueue(day,tfToday(false),tfOtherDays(day).earlier);
+ const slots=new Set(ids);
+ if(slots.size!==rows.length||ids.length!==rows.length||rows.some(x=>!slots.has(x.id)))return false;
+ if(TF.renderedOrder&&rows.some((x,i)=>x.id!==TF.renderedOrder[i]))return false;
+ if(rows.every((x,i)=>x.id===ids[i]))return true;
+ TF.busy=true;
+ try{
+  mutate(()=>{
+   ids.forEach((id,rank)=>{
+    const row=state.todos[id],date=tfDate(row);
+    if(row.tfSortedOn===day&&row.tfQueueDate===date&&row.tfRank===rank)return;
+    row.tfSortedOn=day;row.tfQueueDate=date;row.tfRank=rank;row.ts=tfTs(row);
+   });
+  });
+ }finally{TF.busy=false;}
+ return !localSaveFail;
+}
+function tfPlaceCard(list,card,before){
+ // Move the neighbours, keeping the captured touch target attached on iOS.
+ if(card.nextElementSibling===(before||null))return;
+ const cards=Array.from(list.children);
+ const from=cards.indexOf(card),to=before?cards.indexOf(before):cards.length;
+ if(to<from){
+  const after=card.nextElementSibling;
+  for(const neighbour of cards.slice(to,from))list.insertBefore(neighbour,after);
+ }else{
+  for(const neighbour of cards.slice(from+1,to))list.insertBefore(neighbour,card);
+ }
+}
+function tfOtherSections({next}){
  const cards=rows=>rows.map(x=>tfCard(x,false)).join('');
- let h=earlier.length?'<section aria-label="前日までの未完了"><h3>前日までの未完了 · '+earlier.length+'件</h3>'+cards(earlier)+'</section>':'';
+ let h='';
  if(next.length){
   h+='<details class="tf-done" id="tfTomorrow"'+(TF.tomorrowOpen?' open':'')+'><summary>明日のToDo · '+next.length+'件</summary>'+cards(next)+'</details>';
  }

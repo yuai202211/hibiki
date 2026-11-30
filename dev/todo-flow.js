@@ -75,20 +75,15 @@ function tfComplete(id,yes){
  TF.confirm='';TF.busy=true;try{tdComplete(id,true);}finally{TF.busy=false;}
  tfRender(true);tfMessage(localSaveFail?'端末保存に失敗しています。同期表示を確認してください。':'✓ 完了しました。「今日できたこと」から戻せます。');
 }
-function tfReorder(ids){
- const visible=tfRows().filter(x=>tfDate(x)===todayStr()&&!x.quit&&!tdHib(x)&&(x.tfDivider||!tdDone(x))).sort(tfOrder);
- if(ids.length!==visible.length||new Set(ids).size!==ids.length||visible.some(x=>!ids.includes(x.id)))return false;
- // Reassign only today's pending slots. Completed tasks retain their original slot.
- const all=tfRows().filter(x=>tfDate(x)===todayStr()).sort(tfOrder),slots=new Set(ids);let i=0;
- TF.busy=true;try{mutate(()=>{all.forEach((x,n)=>{const id=slots.has(x.id)?ids[i++]:x.id;const row=state.todos[id];row.tfRank=n;row.ts=tfTs(row);});});}finally{TF.busy=false;}return !localSaveFail;
-}
 function tfRender(force){
  if(TF.composing||!force&&typeof document!=='undefined'&&document.activeElement?.closest?.('.tf-root input,.tf-root textarea,.tf-root select'))return;
  tfLoad();pageMode='todo';const pg=$('page'),old=pg.querySelector('.page-body'),scroll=old&&!TF.top?old.scrollTop:0,t=todayStr(),today=tfToday(false),done=tfToday(true);
  const other=TF.search?null:tfOtherDays(t);
  TF.top=false;
- const active=tfRows().filter(x=>tfDate(x)===t&&!x.quit&&!tdHib(x)&&(x.tfDivider||!tdDone(x))).sort(tfOrder);
- const matches=TF.search?tfRows().filter(tfMatch).sort((a,b)=>tfDate(b).localeCompare(tfDate(a))||tfOrder(a,b)):(today.length?active:[]);
+ const queue=TF.search?[]:tfQueue(t,today,other.earlier);
+ TF.renderedOrder=TF.search?null:queue.map(x=>x.id);
+ const firstTask=queue.find(x=>!x.tfDivider);
+ const matches=TF.search?tfRows().filter(tfMatch).sort((a,b)=>tfDate(b).localeCompare(tfDate(a))||tfOrder(a,b)):queue;
  const p=tfParse(TF.draft.text),originals=Object.entries(state.memos||{}).filter(([,m])=>m&&!m.del&&m.tfDraft&&m.tfDay===t);
  let h='<div class="page-head"><button class="bk" id="pgBk">‹ 戻る</button><span class="tt">ToDo</span><span></span></div><div class="page-body"><div class="tf-root">'+(typeof tfListHeader==='function'?tfListHeader(t,TF.search?matches.length:today.length+other.earlier.length):'<h1>今日のToDo</h1>');
  if(!TF.search)h+='<div id="tfTools"'+(TF.tools?'':' hidden')+'>';
@@ -99,8 +94,9 @@ function tfRender(force){
  if(!TF.search)h+='</div>';
  h+='<div id="tfMessage" role="status" aria-live="polite"></div>';
 
+ if(!TF.search&&other.earlier.length)h+='<small>前日までの未完了 · '+other.earlier.length+'件を含む</small>';
  if(!TF.search)h+='<div class="tf-list-head"><b>上から、ひとつずつ。</b><small>⠿ 長押しで並べ替え</small></div>';
- h+='<div id="tfList">'+(matches.length?matches.slice(0,TF.search?TF.limit:matches.length).map(x=>tfCard(x,!TF.search&&today[0]&&x.id===today[0].id)).join(''):!TF.search&&other.earlier.length?'':'<p class="tf-empty">'+(TF.search?'条件に合うToDoはありません。':'今日の未完了は0件です。')+'</p>')+'</div>';
+ h+='<div id="tfList">'+(matches.length?matches.slice(0,TF.search?TF.limit:matches.length).map(x=>tfCard(x,x===firstTask)).join(''):!TF.search&&other.earlier.length?'':'<p class="tf-empty">'+(TF.search?'条件に合うToDoはありません。':'今日の未完了は0件です。')+'</p>')+'</div>';
  if(TF.search&&matches.length>TF.limit)h+='<button class="tf-quiet" data-action="more">もっと見る</button>';
  if(!TF.search){
  h+=tfOtherSections(other);
@@ -154,13 +150,13 @@ function tfGrip(b){
   if(moved){if(!cancel){const ids=[...$('tfList').children].map(x=>x.dataset.row).filter(Boolean);if(!tfReorder(ids))toast('並びを保存できませんでした。');}tfRender(true);}};
  const move=()=>{if(!drag||!drag.on)return;const list=$('tfList'),pb=$('page').querySelector('.page-body'),r=pb.getBoundingClientRect();
   if(drag.y<r.top+55)pb.scrollTop-=10;else if(drag.y>r.bottom-55)pb.scrollTop+=10;
-  const other=[...list.children].filter(x=>x!==drag.card),before=other.find(x=>{const z=x.getBoundingClientRect();return drag.y<z.top+z.height/2;});if(drag.card.nextElementSibling!==(before||null)){list.insertBefore(drag.card,before||null);try{b.setPointerCapture(drag.pointer);}catch(e){}}drag.raf=requestAnimationFrame(move);
+  const other=[...list.children].filter(x=>x!==drag.card),before=other.find(x=>{const z=x.getBoundingClientRect();return drag.y<z.top+z.height/2;});tfPlaceCard(list,drag.card,before);drag.raf=requestAnimationFrame(move);
  };
  b.onpointerdown=ev=>{if(ev.button!==0||TF.edit||TF.confirm)return;drag={card:b.closest('[data-row]'),pointer:ev.pointerId,x:ev.clientX,y:ev.clientY,startY:ev.clientY,on:false,raf:0};
   try{b.setPointerCapture(ev.pointerId);}catch(e){}timer=setTimeout(()=>{if(!drag)return;drag.on=true;TF.drag=drag;drag.card.classList.add('tf-dragging');move();},380);};
  b.onpointermove=ev=>{if(!drag)return;if(!drag.on&&(Math.abs(ev.clientY-drag.startY)>12||Math.abs(ev.clientX-drag.x)>12)){clear(true);return;}drag.y=ev.clientY;if(drag.on)ev.preventDefault();};
  b.onpointerup=()=>clear(false);b.onpointercancel=()=>clear(true);b.onlostpointercapture=()=>{if(drag)clear(true);};
- b.onkeydown=ev=>{if(!['ArrowUp','ArrowDown'].includes(ev.key))return;ev.preventDefault();const ids=[...$('tfList').children].map(x=>x.dataset.row),i=ids.indexOf(b.dataset.grip),j=i+(ev.key==='ArrowUp'?-1:1);if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];tfReorder(ids);tfRender(true);const el=$('page').querySelector('[data-grip="'+b.dataset.grip+'"]');if(el)el.focus();};
+ b.onkeydown=ev=>{if(!['ArrowUp','ArrowDown'].includes(ev.key))return;ev.preventDefault();const ids=[...$('tfList').children].map(x=>x.dataset.row),i=ids.indexOf(b.dataset.grip),j=i+(ev.key==='ArrowUp'?-1:1);if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];if(!tfReorder(ids))toast('並びを保存できませんでした。');tfRender(true);const el=$('page').querySelector('[data-grip="'+b.dataset.grip+'"]');if(el)el.focus();};
 }
 function tfStamp(){return todayStr()+JSON.stringify(state.todos||{})+JSON.stringify(state.memos||{});}
 function tfRefresh(){

@@ -4,7 +4,7 @@ const src=fs.readFileSync(path.join(__dirname,'todo-flow.js'),'utf8'),html=fs.re
 for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
 const store=new Map();let day='2026-11-28',writes=0,completions=0;
 const ctx={state:{todos:{old:{t:'Old title',c:'old detail',d:'2026-11-27',ts:1},keep:{t:'Existing',d:day,ts:2,fl:{a:1},custom:'keep'}},memos:{keep:{t:'Unrelated memo',ts:1}},entries:{keep:{t:'Existing diary'}},prep:{keep:{dos:['Existing prep']}}},localSaveFail:false,CL:{uid:'test'},Date,Math,Set,JSON,Number,String,Object,Array,
- todayStr:()=>day,tdHib:()=>false,tdDone:x=>!!x.done,toast:()=>{},$:()=>null,
+ addDays:(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10),todayStr:()=>day,tdHib:()=>false,tdDone:x=>!!x.done,toast:()=>{},$:()=>null,
  localStorage:{getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)},setTimeout:()=>1,clearTimeout:()=>{},
  mutate:fn=>{fn();writes++;},saveLocal:()=>{},tdSet:(id,p)=>Object.assign(ctx.state.todos[id],p,{ts:Date.now()}),
  tdComplete:id=>{completions++;ctx.state.todos[id].done=1;ctx.state.todos[id].dn=day;},
@@ -21,7 +21,18 @@ assert.equal(run('tfToday(false).some(x=>x.id==="old")'),false);
 run("TF.search=true;TF.q='detail alpha';TF.status='all'");assert(run('tfRows().filter(tfMatch).length')===1);run("TF.q='';TF.from='2026-11-27';TF.to='2026-11-27'");assert.equal(run('tfRows().filter(tfMatch).length'),1);run("TF.from='';TF.to='';TF.q='・First'");assert.equal(run('tfRows().filter(tfMatch).length'),1,'original wording searchable');
 run(`tfComplete('${draftId}-0',false)`);assert.equal(completions,0);run("TF.confirm=''");assert.equal(completions,0);run(`tfComplete('${draftId}-0',false);tfComplete('${draftId}-0',true);tfComplete('${draftId}-0',true)`);assert.equal(completions,1);
 run("TF.q='';TF.status='done'");assert.equal(run('tfRows().filter(tfMatch).length'),1);run("TF.status='open'");assert.equal(run('tfRows().filter(tfMatch).length'),4);
-const ids=run('tfRows().filter(x=>tfDate(x)===todayStr()&&(x.tfDivider||!tdDone(x))).sort(tfOrder).map(x=>x.id).reverse()');ctx.ids=ids;assert(run('tfReorder(ids)'));assert.deepEqual(Array.from(run('tfRows().filter(x=>tfDate(x)===todayStr()&&(x.tfDivider||!tdDone(x))).sort(tfOrder).map(x=>x.id)')),Array.from(ids));assert(!run("tfReorder(['wrong'])"));assert.equal(ctx.state.todos.old.ts,1);assert.equal(ctx.state.todos.keep.custom,'keep');
+const queueIds='tfQueue(todayStr(),tfToday(false),tfOtherDays(todayStr()).earlier).map(x=>x.id)';
+const initial=Array.from(run(queueIds));assert.equal(initial.at(-1),'old');
+ctx.ids=initial.reverse();
+const unchanged=JSON.stringify(ctx.state.todos[draftId+'-0']);
+assert(run('tfReorder(ids)'));assert.deepEqual(Array.from(run(queueIds)),ctx.ids);
+assert.equal(run('tfDate(state.todos.old)'),'2026-11-27');assert.equal(ctx.state.todos.keep.custom,'keep');
+assert.equal(JSON.stringify(ctx.state.todos[draftId+'-0']),unchanged);
+assert(!run("tfReorder(['wrong'])"));
+const prevDay=day;day=ctx.addDays(day,1);ctx.state.todos.newDay={t:'New day',d:day};
+assert.deepEqual(Array.from(run(queueIds)),['newDay',...ctx.ids.filter(id=>!ctx.state.todos[id].tfDivider)]);
+delete ctx.state.todos.newDay;day=prevDay;
+
 run(`TF.edit={id:'${draftId}-1',t:'Changed',c:'New detail',baseT:'Second',baseC:'Body B'};tfSaveEdit()`);assert.equal(ctx.state.todos[draftId+'-1'].t,'Changed');assert.equal(ctx.state.todos[draftId+'-1'].tfSource,'・Second\nBody B');
 run(`TF.edit={id:'${draftId}-1',t:'Conflict',c:'',baseT:'Second',baseC:'Body B'};tfSaveEdit()`);assert.equal(ctx.state.todos[draftId+'-1'].t,'Changed','stale editor cannot overwrite');run('TF.edit=null');
 // Failed local save keeps input. A retry after in-memory application reuses the same IDs.
