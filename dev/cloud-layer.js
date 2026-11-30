@@ -117,9 +117,10 @@ async function clFetch(path,opt,noAuth){
   return r;
 }
 async function clJson(r){const t=await r.text();try{return t?JSON.parse(t):null;}catch(e){return {raw:t};}}
-async function clLogin(email,password){
+async function clLogin(email,password,stillOpen){
   const r=await clFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email,password})},true);
   const j=await clJson(r);
+  if(stillOpen&&!stillOpen())return null;
   if(!r.ok||!j||!j.access_token){const m=(j&&(j.msg||j.message||j.error_description||j.error))||('HTTP '+r.status);throw new Error(m);}
   CL.sess={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:(j.expires_at||0)*1000,user:j.user};
   CL.authDead=false;CL.auth401=0;
@@ -808,6 +809,19 @@ const clGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v;}catc
 const clSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));}catch(e){}};
 const CL_APPVER='__APPVER__';   /* アプリの版（build.js が入れる）。版が変わった最初の起動でもパスワードを聞く（本人の希望 2026-10-03「更新した時は再ログインでもいい」） */
 function clDailyDue(){return cloudLoggedIn()&&clGet(CL_AUTO,'0')!=='1'&&clGet(CL_PWDAY,'')!==todayStr();}
+function clDailyReminder(strip){
+  if(!strip||!CL.ready)return;
+  const due=clDailyDue();
+  let button=$('clDailyReminder');
+  if(due&&!button){
+    button=document.createElement('button');
+    button.id='clDailyReminder';button.type='button';button.className='diagstrip';
+    button.textContent='🔑 今日のパスワード確認（あとで可）';
+    button.onclick=()=>openLoginSheet();
+    strip.after(button);
+  }
+  if(button)button.style.display=due?'block':'none';
+}
 /* ログインの後：同じユーザーなら影はそのまま（全件受信をやり直さない）。違うユーザーならそのユーザーの影を読む */
 async function clAfterLogin(){
   if(!cloudLoggedIn())return;
@@ -822,7 +836,7 @@ function openLoginSheet(opt){
   opt=opt||{};
   const u=cloudLoggedIn()?CL.sess.user:null;
   const daily=!!(u&&(opt.daily||clDailyDue()));   /* ログイン済みだが「今日のパスワード確認」がまだ */
-  const remEmail=clGet(CL_EMAIL,'')||(u&&u.email)||(CL.sess&&CL.sess.dead&&CL.sess.user&&CL.sess.user.email)||'';
+  const remEmail=(u&&u.email)||clGet(CL_EMAIL,'')||(CL.sess&&CL.sess.dead&&CL.sess.user&&CL.sess.user.email)||'';
   const loginForm=(title,note)=>
       '<div class="sh-note" style="text-align:left;margin-bottom:6px">'+note+'</div>'+
       '<div><div class="sh-label">メールアドレス</div><input type="email" id="clEmail" autocomplete="username" inputmode="email" placeholder="登録したメールアドレス" value="'+esc(remEmail)+'" style="width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 13px;outline:none'+(daily?';background:#f1f3f8;color:#6a7080'+'" readonly':'"')+'></div>'+
@@ -833,7 +847,7 @@ function openLoginSheet(opt){
       '<div class="sh-btns"><button class="savebtn" id="clIn">'+title+'</button></div>';
   $('sheet').innerHTML='<div class="grab"></div><div class="sh-time" style="justify-content:center"><span><span class="hb-logo"><b>HIBIKI</b><i>日々記</i></span></span></div>'+
     (!cloudConfigured()?'<div class="sh-note">このアプリはまだクラウドの設定が入っていない（配信前の状態）。記録は端末に保存されている</div>':
-    (daily?(loginForm('ログイン',opt.ver?('🆕 <b>新しい版（'+esc(CL_APPVER)+'）になった</b>。パスワードを入れて続ける（記録はそのまま）'):'🔑 <b>今日のパスワード確認</b>（忘れないように1日1回）。記録はこのまま続けられる')+
+    (daily?(loginForm('パスワードを確認',opt.ver?('🆕 <b>新しい版（'+esc(CL_APPVER)+'）になった</b>。パスワードを入れて続ける（記録はそのまま）'):'🔑 <b>今日のパスワード確認</b>（忘れないように1日1回）。記録はこのまま続けられる')+
             '<div class="sh-note"><button class="chip" id="clLater" style="background:#f1f3f8;color:#8a90a0">あとで</button></div>'):
     (u?('<div class="sh-note" style="text-align:left">ログイン中：<b>'+esc(u.email||'')+'</b><br>クラウド '+esc(cloudStatusText())+'</div>'+
         '<div class="sh-btns"><button class="delbtn" id="clOut">ログアウト</button><button class="savebtn" id="clSyncNow">今すぐ同期</button></div>'+
@@ -847,9 +861,10 @@ function openLoginSheet(opt){
   if(inB)inB.onclick=async()=>{
     const em=$('clEmail').value.trim(),pw=$('clPass').value;
     if(!em||!pw){toast('メールとパスワードを入れてくれ');return;}
-    inB.disabled=true;inB.textContent='ログイン中…';
+    const stillOpen=()=>$('clIn')===inB&&$('ovl').classList.contains('open');
+    inB.disabled=true;inB.textContent=daily?'確認中…':'ログイン中…';
     try{
-      await clLogin(em,pw);
+      if(!await clLogin(em,pw,stillOpen)||!stillOpen())return;
       clSet(CL_EMAIL,($('clRem')&&$('clRem').checked)?em:null);
       clSet(CL_AUTO,($('clAuto')&&$('clAuto').checked)?'1':'0');
       clSet(CL_PWDAY,todayStr());
@@ -858,9 +873,19 @@ function openLoginSheet(opt){
       else{toast('✓ ログインした。同期を始める');}
       clAfterLogin();
     }
-    catch(e){const m=$('clMsg');m.style.display='';m.textContent='ログインできない：'+String((e&&e.message)||e).slice(0,80);inB.disabled=false;inB.textContent='ログイン';}
+    catch(e){
+      if(!stillOpen())return;
+      const connectionError=e.kind==='timeout'||e.kind==='net';
+      if(daily&&cloudLoggedIn()&&connectionError){
+        closeSheet();toast('通信が応答しないため、今日のパスワード確認は保留です。記録は続けられます');
+        return;
+      }
+      const m=$('clMsg');m.style.display='';
+      m.textContent=connectionError?'通信が応答しません。Wi-Fiまたはモバイル通信を確認して、もう一度お試しください。':'ログインできない：'+String((e&&e.message)||e).slice(0,80);
+      inB.disabled=false;inB.textContent=daily?'もう一度確認':'ログイン';
+    }
   };
-  const lt=$('clLater');if(lt)lt.onclick=()=>{closeSheet();toast('あとで。次に開いた時にまた聞く');};
+  const lt=$('clLater');if(lt){lt.textContent='今は記録を続ける';lt.onclick=()=>closeSheet();}
   {const _cs=closeSheet;if(!window.__clCsWrapped){window.__clCsWrapped=1;closeSheet=function(){try{$('ovl').classList.remove('cl-first');}catch(e){}return _cs.apply(this,arguments);};}}
   if($('clRem'))$('clRem').onchange=()=>{if(!$('clRem').checked)clSet(CL_EMAIL,null);};
   if($('clAuto'))$('clAuto').onchange=()=>{clSet(CL_AUTO,$('clAuto').checked?'1':'0');};
@@ -961,6 +986,7 @@ function clStripText(){
     _rs();
     const d=$('syncdot');if(d){d.onclick=openLoginSheet;if(localOnly&&cloudConfigured())d.title='未ログイン（タップでログイン）';}
     const s=$('diagstrip');
+    clDailyReminder(s);
     if(s&&cloudConfigured()&&!cloudLoggedIn()){s.style.display='';s.className='diagstrip';
       s.textContent=(CL.sess&&CL.sess.dead)?'⚪ ログインが切れた：記録はこの端末に保存中（タップしてログインし直す）':'⚪ 未ログイン：この端末だけに保存中（タップしてログインすると全端末で同期）';s.onclick=openLoginSheet;}
     else if(s&&cloudLoggedIn()){
@@ -1042,7 +1068,7 @@ async function cloudBoot(){
   /* 起動した最初の画面：未ログインならログイン画面、ログイン済みでも今日まだならパスワード確認（自動ログインなら出さない）。
      起動フラッシュ（毎日のルールの画面）が出ている間は、閉じられてから出す */
   /* 本人の決め事（2026-10-03）：ログインは「毎日のルールの画面より前の、本当の最初」。起動フラッシュの上に重ねて出す */
-  if(!cloudLoggedIn()||clDailyDue()){try{$('ovl').classList.add('cl-first');openLoginSheet({daily:cloudLoggedIn(),ver:false});}catch(e){}}else if(verUp){try{toast('✨ 新しい版（'+CL_APPVER+'）にした');}catch(e){}}   /* c21.6：版が上がってもログインは続ける（パスワードは1日1回だけ。本人OK 2026-10-17） */   /* 版が上がった最初の起動は、自動ログインでもログイン画面（本人指示 2026-10-06） */
+  if(!cloudLoggedIn()){try{$('ovl').classList.add('cl-first');openLoginSheet();}catch(e){}}else if(verUp){try{toast('✨ 新しい版（'+CL_APPVER+'）にした');}catch(e){}}
   if(!cloudLoggedIn()){return;}
   clNote('boot','起動 '+CL_APPVER+'｜影 '+(CL.shadowOk?'あり（受信位置 '+CL.seq+'）':'なし → 全件受信')+'｜未送信 '+clDirtyCount()+'件｜署名 '+CL.perf.baseSigs+'ms');
   CL.integ.due=true;   /* 起動ごとに1回は整合を確かめる */
