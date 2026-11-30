@@ -27,5 +27,8 @@ rep("const ty=en.mv?'move':en.k==='incar'?'incar':'stay';", "const ty=en.brNoteI
 rep("const dm=hitRows?hitRows.reduce", "const dm=en.brNoteId?0:hitRows?hitRows.reduce");
 rep("function srCard(x){const en=x.en,", "function srCard(x){if(x.en.brNoteId){const n=(state.rlog||{})[x.en.brNoteId];return n?bnCard(Object.assign({id:x.en.brNoteId},n),true):'';}const en=x.en,");
 rep("p.querySelectorAll('[data-srd]').forEach", "bnBind(p);p.querySelectorAll('[data-srd]').forEach");
+// Only identical edit times need a stable tie-breaker. Book rows contain flat scalar fields.
+rep('if(!cur||((nu.ts||0)>(cur.ts||0)))out[k][id]=nu;', "if(!cur||((nu.ts||0)>(cur.ts||0))||(k==='rlog'&&nu.br&&cur.br&&nu!==cur&&nu.ts===cur.ts&&bookOrder(nu)>bookOrder(cur)))out[k][id]=nu;");
+rep('function mergeStates(a,b){','function mergeStates(a,b){\nfunction bookOrder(row){return (row.del?2:row.brReset?1:0)+JSON.stringify(Object.keys(row).sort().map(k=>[k,row[k]]));}');
 const js=['book-reading.js','book-notes.js','book-page.js'].map(f=>fs.readFileSync(path.join(__dirname,f),'utf8')).join('\n'),css=['book-reading.css','book-notes.css','book-page.css'].map(f=>fs.readFileSync(path.join(__dirname,f),'utf8')).join('\n');
 rep('</style>',css+'\n</style>');rep('\nboot();','\n'+js+'\nboot();');return h;};

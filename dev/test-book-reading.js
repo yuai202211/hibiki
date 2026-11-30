@@ -58,3 +58,26 @@ const beforeEntries=JSON.stringify(ctx.state.entries),beforeRlog=JSON.stringify(
 const searchCode=html.slice(html.indexOf('let SRQ='),html.indexOf('function openSearchPage()'));ctx.kindOf=()=>null;ctx.durMin=(a,b)=>{const n=t=>Number(t.slice(0,2))*60+Number(t.slice(3));return n(b)-n(a);};vm.runInContext(searchCode,ctx);run("SRQ.q='change tomorrow';SRQ.ty=['booknote']");assert.equal(run('srRun().length'),1);assert.equal(run('srRun()[0].dm'),0);assert(run('srCard(srRun()[0])').includes('data-bn-edit'));run("SRQ.ty=['move']");assert.equal(run('srRun().length'),0);run("SRQ.ty=[];SRQ.per='pick';SRQ.d1='2099-01-01'");assert.equal(run('srRun().length'),0);
 const finalRoundtrip=cloud.mergeStates(cloud.emptyState(),cloud.clRowsToState(cloud.clItems({rlog:ctx.state.rlog})));assert.deepEqual(plain(finalRoundtrip.rlog),plain(ctx.state.rlog));
 console.log('PASS: persisted/edited/anytime notes, favorites, date/keyword/global search, escaping, meeting selection, reset preserves text and clears time, cloud roundtrip.');
+
+/* Two devices use the actual book editor, row serializer and local/cloud merge. */
+const phoneBefore=plain(ctx.state.rlog[freeId]);
+const oldClock=clock;
+clock=new Date(phoneBefore.ts-2000);
+assert.equal(run("bnSave(freeId,JSON.stringify(state.rlog[freeId]),'Edited after receiving on PC')"),'');
+const pcEdit=plain(ctx.state.rlog[freeId]);
+assert(pcEdit.ts>phoneBefore.ts);
+const bookState=(row,extra={})=>cloud.clRowsToState(cloud.clItems({rlog:{[freeId]:row,...extra}}));
+const other={extra:{...phoneBefore,brNote:'Independent entry'}};
+for(const [a,b] of [[bookState(phoneBefore,other),bookState(pcEdit)],[bookState(pcEdit),bookState(phoneBefore,other)]]){
+ const synced=cloud.mergeStates(a,b);
+ assert.equal(synced.rlog[freeId].brNote,pcEdit.brNote);
+ assert.equal(synced.rlog.extra.brNote,'Independent entry');
+}
+const competing={...pcEdit,brNote:'Concurrent edit at the same millisecond'};
+const left=bookState(pcEdit),right=bookState(competing);
+assert.deepEqual(plain(cloud.mergeStates(left,right).rlog),plain(cloud.mergeStates(right,left).rlog));
+const removed={...pcEdit,del:1};
+assert.equal(cloud.mergeStates(bookState(removed),left).rlog[freeId].del,1);
+assert.equal(cloud.mergeStates(left,bookState(removed)).rlog[freeId].del,1);
+clock=oldClock;
+console.log('PASS: latest book edit survives older delivery in either direction, equal times converge, independent entries and deletes survive.');

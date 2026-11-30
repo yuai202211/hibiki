@@ -1,5 +1,12 @@
 /* A dedicated view over existing records; grouping never rewrites stored data. */
-var BN_TAB='history';
+var BN_TAB='history',BN_RECEIVED=false;
+function bnRefreshReceived(){
+ if(!BN_RECEIVED||typeof pageMode==='undefined'||pageMode!=='booknotes'||fpBusy())return;
+ const page=$('page');if(!page||!page.classList.contains('open'))return;
+ const inputs=Array.from(page.querySelectorAll('#bnFilter input'),el=>[el.id,el.value]);
+ bnRender();
+ for(const [id,value] of inputs){const el=$(id);if(el)el.value=value;}
+}
 function bnInDiary(x){return !x.br;}
 function bnNavOrder(ids){const list=ids.filter(x=>x!=='navBookNotes'&&x!=='navEarn');if(ids.includes('navBookNotes'))list.splice(6,0,'navBookNotes');if(ids.includes('navEarn'))list.splice(7,0,'navEarn');return list;}
 function bnGroups(q){q=q||{};const tokens=srNorm(q.q||'').split(/\s+/).filter(Boolean),groups=new Map();
@@ -17,7 +24,7 @@ return '<article class="bn-group"><div class="bn-group-head"><b>'+esc(g.d)+'の1
 (notes.length?notes.map(x=>bnCard(x,false)).join(''):'<p class="bn-meta">ひと言はまだありません。</p>')+
 (sessions.length?'<details data-bn-group="'+esc(g.key)+'"><summary>読んだ時間の内訳・修正 <span>'+sessions.length+'区間</span></summary><div class="bn-segments">'+sessions.map(x=>'<button type="button" class="br-log" data-bn-session="'+esc(x.id)+'"><b>'+esc(x.d)+' '+esc(x.s)+' → '+(x.brEnd?esc((fmt(new Date(x.brEnd))!==x.d?fmt(new Date(x.brEnd))+' ':'')+x.e):'読書中')+'</b><span>'+bnDuration(brElapsed(x))+' · '+(x.brDone?'✓ 読了':x.brEnd?'中断':'読書中')+'　✎ 修正</span></button>').join('')+'</div></details>':'')+'</article>';}
 function bnPageRender(){
- pageMode='booknotes';const p=$('page'),old=p.querySelector('.page-body'),y=old?old.scrollTop:0,opened=new Set([...p.querySelectorAll('details[open][data-bn-group]')].map(x=>x.dataset.bnGroup)),filterOpen=!!p.querySelector('#bnFilters[open]');
+ BN_RECEIVED=false;pageMode='booknotes';const p=$('page'),old=p.querySelector('.page-body'),y=old?old.scrollTop:0,opened=new Set([...p.querySelectorAll('details[open][data-bn-group]')].map(x=>x.dataset.bnGroup)),filterOpen=!!p.querySelector('#bnFilters[open]');
  const groups=BN_TAB==='history'?bnGroups(BN_Q):[];
  p.innerHTML='<div class="page-head"><button class="bk" id="pgBk">‹ 戻る</button><span class="tt">📖 熊谷手帳</span></div><div class="page-body bn-page"><p class="bn-lead">読み返した時間と、心に残ったひと言。</p><div class="bn-tabs"><button type="button" data-bn-tab="today" aria-pressed="'+(BN_TAB==='today')+'">今日の10分</button><button type="button" data-bn-tab="history" aria-pressed="'+(BN_TAB==='history')+'">ひと言・履歴</button></div>'+
  (BN_TAB==='today'?brCardHtml(true):
