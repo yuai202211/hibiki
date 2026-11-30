@@ -6,7 +6,7 @@ function tfKey(){return 'hibiki-todo-draft|'+(typeof CL!=='undefined'&&CL.uid||'
 function tfDate(x){return x.sd||x.pin||x.tfDay||x.d||'';}
 function tfRows(){return Object.entries(state.todos||{}).filter(([,x])=>x&&!x.del&&(x.t||x.tfDivider)).map(([id,x])=>Object.assign({id},x));}
 function tfOrder(a,b){return (Number.isFinite(a.tfRank)?a.tfRank:(a.ts0||0))-(Number.isFinite(b.tfRank)?b.tfRank:(b.ts0||0))||a.id.localeCompare(b.id);}
-function tfToday(done){return tfRows().filter(x=>!x.tfDivider&&!x.quit&&!tdHib(x)&&tfDate(x)===todayStr()&&!!tdDone(x)===!!done).sort(tfOrder);}
+function tfToday(done){return tfRows().filter(x=>!x.tfDivider&&!x.quit&&!tdHib(x)&&(tfDate(x)===todayStr()||done&&x.dn===todayStr())&&!!tdDone(x)===!!done).sort(tfOrder);}
 function tfParse(raw){
  const items=[];let title=null,lines=[],source=[];
  const flush=()=>{if(title===null)return;if(!title.trim())throw Error('「・」の後に大タイトルを書いてください。');items.push({t:title.trim(),c:lines.join('\n').trim(),source:source.join('\n').trim()});title=null;lines=[];source=[];};
@@ -25,7 +25,7 @@ function tfLoad(){
  if(TF.draft)return;
  let cache=null;try{cache=JSON.parse(localStorage.getItem(tfKey())||'null');}catch(e){}
  if(cache&&cache.edit)TF.edit=cache.edit;
- if(cache&&cache.draft){const d=cache.draft,m=(state.memos||{})[d.id];if(!m||!m.tfApplied){TF.draft=d;return;}}
+ if(cache&&cache.draft){const d=cache.draft,m=(state.memos||{})[d.id];if((!m||!m.tfApplied)&&(d.text||d.day===todayStr())){TF.draft=d;return;}}
  const found=Object.entries(state.memos||{}).filter(([,m])=>m&&!m.del&&m.tfDraft&&!m.tfApplied&&m.tfDay===todayStr()).sort((a,b)=>(b[1].ts||0)-(a[1].ts||0))[0];
  TF.draft=found?{id:found[0],day:found[1].tfDay,text:found[1].t,base:found[1].t,dirty:false}:{id:tfId(),day:todayStr(),text:'',base:'',dirty:false};
 }
@@ -82,26 +82,15 @@ function tfReorder(ids){
  const all=tfRows().filter(x=>tfDate(x)===todayStr()).sort(tfOrder),slots=new Set(ids);let i=0;
  TF.busy=true;try{mutate(()=>{all.forEach((x,n)=>{const id=slots.has(x.id)?ids[i++]:x.id;const row=state.todos[id];row.tfRank=n;row.ts=tfTs(row);});});}finally{TF.busy=false;}return !localSaveFail;
 }
-function tfCard(x,next){
- const id=esc(x.id),done=tdDone(x),edit=TF.edit&&TF.edit.id===x.id;
- const grip=!TF.search&&!done?'<button type="button" class="tf-grip" data-grip="'+id+'" aria-label="長押しで並べ替え。上下キーでも移動">⠿</button>':'';
- if(x.tfDivider)return '<div class="tf-divider" data-row="'+id+'"><span>今日、最低ここまで</span>'+grip+'</div>';
- let h='<article class="tf-card'+(next?' tf-next':'')+'" data-row="'+id+'">';
- if(TF.search)h+='<small>'+esc(tfDate(x)||'日付なし')+' · '+(done?'完了':'未完了')+(x.quit?' · 保留済み':'')+'</small>';
- if(edit)return h+'<label>大タイトル<input id="tfTitle" type="text" value="'+esc(TF.edit.t)+'"></label><label>簡単な内容<textarea id="tfDetail" rows="3">'+esc(TF.edit.c)+'</textarea></label><div class="tf-actions"><button class="tf-quiet" data-action="cancelEdit">戻る</button><button class="tf-primary" data-action="saveEdit">保存する</button></div></article>';
- if(TF.confirm===x.id)return h+'<h3>完了にしてもいいですか？</h3><p>'+esc(x.t)+'</p><div class="tf-actions"><button id="tfNo" class="tf-quiet" data-action="no">いいえ、戻る</button><button class="tf-primary" data-yes="'+id+'">はい、完了にする</button></div></article>';
- if(next)h+='<div class="tf-next-label">次はこれ</div>';
- h+='<div class="tf-row"><button class="tf-check" '+(done?'data-undo':'data-complete')+'="'+id+'" aria-label="'+(done?'未完了に戻す':'完了の確認')+'">'+(done?'☑':'□')+'</button><div class="tf-copy"><h3>'+esc(x.t)+'</h3>'+(x.c?'<p>'+esc(x.c)+'</p>':'')+'</div>'+grip+'</div><div class="tf-actions"><button class="tf-link" data-edit="'+id+'">✎ その場で編集</button><button class="tf-link" data-settings="'+id+'" aria-label="時刻・分類などの設定">⋯</button></div></article>';
- return h;
-}
 function tfRender(force){
  if(TF.composing||!force&&typeof document!=='undefined'&&document.activeElement?.closest?.('.tf-root input,.tf-root textarea,.tf-root select'))return;
  tfLoad();pageMode='todo';const pg=$('page'),old=pg.querySelector('.page-body'),scroll=old&&!TF.top?old.scrollTop:0,t=todayStr(),today=tfToday(false),done=tfToday(true);
+ const other=TF.search?null:tfOtherDays(t);
  TF.top=false;
  const active=tfRows().filter(x=>tfDate(x)===t&&!x.quit&&!tdHib(x)&&(x.tfDivider||!tdDone(x))).sort(tfOrder);
  const matches=TF.search?tfRows().filter(tfMatch).sort((a,b)=>tfDate(b).localeCompare(tfDate(a))||tfOrder(a,b)):(today.length?active:[]);
  const p=tfParse(TF.draft.text),originals=Object.entries(state.memos||{}).filter(([,m])=>m&&!m.del&&m.tfDraft&&m.tfDay===t);
- let h='<div class="page-head"><button class="bk" id="pgBk">‹ 戻る</button><span class="tt">ToDo</span><span></span></div><div class="page-body"><div class="tf-root">'+(typeof tfListHeader==='function'?tfListHeader(t,TF.search?matches.length:today.length):'<h1>今日のToDo</h1>');
+ let h='<div class="page-head"><button class="bk" id="pgBk">‹ 戻る</button><span class="tt">ToDo</span><span></span></div><div class="page-body"><div class="tf-root">'+(typeof tfListHeader==='function'?tfListHeader(t,TF.search?matches.length:today.length+other.earlier.length):'<h1>今日のToDo</h1>');
  if(!TF.search)h+='<div id="tfTools"'+(TF.tools?'':' hidden')+'>';
  if(!TF.search&&typeof tfSingleSection==='function')h+=tfSingleSection();
  if(typeof tfCarrySection==='function')h+=tfCarrySection(t,today,matches);else h+='<p>繰り越しボタンを読み込めません。HIBIKIを開き直してください。</p>';
@@ -111,9 +100,10 @@ function tfRender(force){
  h+='<div id="tfMessage" role="status" aria-live="polite"></div>';
 
  if(!TF.search)h+='<div class="tf-list-head"><b>上から、ひとつずつ。</b><small>⠿ 長押しで並べ替え</small></div>';
- h+='<div id="tfList">'+(matches.length?matches.slice(0,TF.search?TF.limit:matches.length).map(x=>tfCard(x,!TF.search&&today[0]&&x.id===today[0].id)).join(''):'<p class="tf-empty">'+(TF.search?'条件に合うToDoはありません。':'今日の未完了は0件です。')+'</p>')+'</div>';
+ h+='<div id="tfList">'+(matches.length?matches.slice(0,TF.search?TF.limit:matches.length).map(x=>tfCard(x,!TF.search&&today[0]&&x.id===today[0].id)).join(''):!TF.search&&other.earlier.length?'':'<p class="tf-empty">'+(TF.search?'条件に合うToDoはありません。':'今日の未完了は0件です。')+'</p>')+'</div>';
  if(TF.search&&matches.length>TF.limit)h+='<button class="tf-quiet" data-action="more">もっと見る</button>';
  if(!TF.search){
+ h+=tfOtherSections(other);
  h+='<details class="tf-done" id="tfDone"'+(TF.done?' open':'')+'><summary>✓ 今日できたこと '+done.length+'件 · 開いて戻せる</summary>'+done.map(x=>tfCard(x,false)).join('')+'</details>';
  h+='<details class="tf-originals"><summary>元のメモ・下書き '+originals.length+'件</summary>'+originals.map(([id,m])=>'<details><summary>'+esc((m.t||'空のメモ').split('\n').find(s=>s.trim())||'空のメモ')+' · '+(m.tfApplied?'反映済み':'下書き')+'</summary><pre>'+esc(m.t)+'</pre>'+(!m.tfApplied&&id!==TF.draft.id?'<button class="tf-quiet" data-draft="'+esc(id)+'">この下書きを開く</button>':'')+'</details>').join('')+'</details><details class="tf-plans"><summary>📅 時間の予定・従来の設定</summary>'+plnSectionHtml()+'<button class="tf-quiet" data-action="legacy">以前のToDoを検索</button></details>';
  }
@@ -129,10 +119,12 @@ function tfBind(pg){
   el.addEventListener('blur',()=>{TF.composing=false;if(!el.isConnected)return;if(el===raw){if(TF.draft&&el.value!==TF.draft.text)el.oninput();tfSaveDraft();}else if(TF.edit&&el.oninput)el.oninput();});
  });
  if($('tfPaper'))$('tfPaper').ontoggle=()=>{TF.paper=$('tfPaper').open;};
+ if($('tfTomorrow')){const el=$('tfTomorrow');el.ontoggle=()=>{if(el.isConnected)TF.tomorrowOpen=el.open;};}
  if($('tfDone'))$('tfDone').ontoggle=()=>{TF.done=$('tfDone').open;};
  if(TF.edit&&$('tfTitle')){for(const [id,key] of [['tfTitle','t'],['tfDetail','c']])$(id).oninput=()=>{if(TF.edit){TF.edit[key]=$(id).value;tfBackup();}};}
  const root=pg.querySelector('.tf-root');root.onclick=ev=>{
   const b=ev.target.closest('button');if(!b)return;
+  if(tfHandleDate(b))return;
   if(typeof tfHandleCarry==='function'&&tfHandleCarry(b))return;
   if(b.dataset.complete)return tfComplete(b.dataset.complete,false);
   if(b.dataset.yes)return tfComplete(b.dataset.yes,true);
@@ -172,7 +164,7 @@ function tfGrip(b){
 }
 function tfStamp(){return todayStr()+JSON.stringify(state.todos||{})+JSON.stringify(state.memos||{});}
 function tfRefresh(){
- const root=$('page')&&$('page').querySelector('.tf-root');if(!root||pageMode!=='todo'||TF.busy||TF.drag||TF.edit||TF.confirm||TF.search||root.contains(document.activeElement))return;
+ const root=$('page')&&$('page').querySelector('.tf-root');if(!root||pageMode!=='todo'||TF.busy||TF.drag||TF.edit||TF.confirm||TF.search||TF.carry||TF.dateEdit||TF.composing||document.activeElement?.closest?.('.tf-root input,.tf-root textarea,.tf-root select'))return;
  const s=tfStamp();if(s!==TF.stamp){if(TF.draft&&!TF.draft.text&&TF.draft.day!==todayStr())TF.draft=null;tfRender(true);}
 }
 if(typeof window!=='undefined'){

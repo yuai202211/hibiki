@@ -21,15 +21,15 @@ module.exports=function(h){
  rep('try{el.focus();const n=String(el.value', 'try{el.focus({preventScroll:true});const n=String(el.value');
  rep("setTimeout(()=>{if(!sh.contains(ctl)&&!nx)return;","setTimeout(()=>{if(kvTxt(document.activeElement)||!sh.contains(ctl))return;");
  rep("top=()=>{try{sh.scrollTop=0;}","top=()=>{try{if(!sh.contains(document.activeElement))sh.scrollTop=0;}");
- rep('function openTodoPage(){closeSheet();',"function openTodoPage(){TF.top=true;TF.tools=false;TF.search=false;TF.confirm='';closeSheet();");
+ rep('function openTodoPage(){closeSheet();',"function openTodoPage(){TF.dateEdit=null;TF.tomorrowOpen=false;TF.top=true;TF.tools=false;TF.search=false;TF.confirm='';closeSheet();");
  rep("$('teDone').onclick=()=>{save();closeSub();tdComplete(id);if(after)after();};","$('teDone').onclick=()=>{save();closeSub();if(pageMode==='todo'&&$('page').querySelector('.tf-root')){tfComplete(id,false);return;}tdComplete(id);if(after)after();};");
  rep("t.closest('input,textarea,select,[contenteditable=\"true\"],.scrub,.mg-ghost')","t.closest('input,textarea,select,[contenteditable=\"true\"],.scrub,.mg-ghost,.tf-grip')");
  rep("filter(id=>!m[id].del&&!m[id].idea)","filter(id=>!m[id].del&&!m[id].idea&&!m[id].tfDraft)");
- rep("const op=tdOpen().filter(x=>!tdHib(x)).length+plnOpen(todayStr()).length+plnLate().length,dn=tdDoneToday().length;","const op=tfToday(false).length,dn=tfToday(true).length;");
+ rep("const op=tdOpen().filter(x=>!tdHib(x)).length+plnOpen(todayStr()).length+plnLate().length,dn=tdDoneToday().length;","const op=tfToday(false).length+tfOtherDays(todayStr()).earlier.length,dn=tfToday(true).length;");
  const nav=/(<button[^>]*id="navTodo"[\s\S]*?<span>)予定(<\/span>)/;if(!nav.test(h))throw Error('todo nav missing');h=h.replace(nav,'$1ToDo$2');
  // Replace the old renderer instead of retaining two full list implementations.
  fs.writeFileSync(path.join(__dirname,'../todo-flow.css'),fs.readFileSync(path.join(__dirname,'todo-flow.css')));
- rep('</style>',fs.readFileSync(path.join(__dirname,'input-viewport.css'),'utf8')+'</style>\n<link rel="stylesheet" href="./todo-flow.css?v=c50.39">\n<script src="./dev/todo-carry.js?v=c50.37"></script>\n<script src="./dev/todo-single.js?v=c50.39"></script>');
+ rep('</style>',fs.readFileSync(path.join(__dirname,'input-viewport.css'),'utf8')+'</style>\n<link rel="stylesheet" href="./todo-flow.css?v=c50.39">\n<script src="./dev/todo-carry.js?v=c50.42"></script>\n<script src="./dev/todo-single.js?v=c50.42"></script>');
  rep('\nboot();','\n'+fs.readFileSync(path.join(__dirname,'todo-flow.js'),'utf8')+'\nboot();');
  return h;
 };

@@ -1,9 +1,8 @@
 'use strict';
 // Anchor the confirmation to the displayed date, including when midnight passes.
-function tfCarryPreview(day){
- const to=addDays(day,1);
+function tfCarryPreview(day,to=addDays(day,1),onlyId){
  const rows=[], skipped=[], schedules=new Map(), links=new Map();
- const source=tfRows().filter(x=>tfDate(x)===day&&!x.quit&&!tdHib(x)).sort(tfOrder);
+ const source=tfRows().filter(x=>tfDate(x)===day&&(!onlyId||x.id===onlyId)&&!x.quit&&!tdHib(x)).sort(tfOrder);
  const sourceIds=new Set(source.map(x=>x.id));
  for(const [date,entries] of Object.entries(state.entries||{})){
   for(const [key,entry] of Object.entries(entries||{})){
@@ -30,7 +29,7 @@ function tfCarryPreview(day){
    const plainSchedule=entry.tdo===1&&entry.acts.length===1&&!entry.p&&!entry.t&&
     !(entry.ph||[]).length&&Object.keys(act).every(k=>['t','m','s','e','td','c','k'].includes(k))&&Object.keys(entry).every(k=>
      ['tdo','s','e','ed','acts','p','t','ph','ts'].includes(k));
-   if(refs.length!==1||date!==day||!plainSchedule||state.entries[to]?.[key]){
+   if(refs.length!==1||date!==day||!plainSchedule||(state.entries[to]?.[key]&&!state.entries[to][key].del)){
     skipped.push(row);continue;
    }
    schedules.set(row.id,key);
@@ -60,26 +59,7 @@ function tfCarryCommit(){
  }
  const count=now.rows.filter(x=>!x.tfDivider).length;
  if(!count){tfRender(true);return false;}
- const destination=tfRows().filter(x=>tfDate(x)===now.to);
- let rank=destination.reduce((max,x)=>Math.max(max,Number.isFinite(x.tfRank)?x.tfRank:(x.ts0||0)),0);
- let freePins=Math.max(0,3-tdPinnedOn(now.to).length);
- TF.busy=true;
- try{
-  mutate(()=>{
-   for(const {id} of now.rows){
-    const row=state.todos[id];
-    row.tfDay=now.to;row.sd=now.to;row.tfRank=++rank;row.ts=tfTs(row);
-    if(row.pin===now.day){
-     if(freePins>0){row.pin=now.to;freePins--;}else delete row.pin;
-    }
-    if(!now.schedules.has(id))continue;
-    const key=now.schedules.get(id),original=state.entries[now.day][key],stamp=tfTs(original);
-    const target=state.entries[now.to]||(state.entries[now.to]={});
-    target[key]=Object.assign({},original,{ts:stamp});
-    state.entries[now.day][key]={del:1,ts:stamp};
-   }
-  });
- }finally{TF.busy=false;}
+ tfMovePlannedRows(now);
  TF.carrySavePending=localSaveFail;
  tfRender(true);
  tfMessage(localSaveFail?'繰り越しを端末に保存できませんでした。保存を再試行してください。':
@@ -122,4 +102,29 @@ function tfHandleCarry(button){
    if(!button.hasAttribute('data-day'))TF.carry=null;
    return false;
  }
+}
+
+function tfMovePlannedRows(now){
+ const destination=tfRows().filter(x=>tfDate(x)===now.to);
+ let rank=destination.reduce((max,x)=>Math.max(max,Number.isFinite(x.tfRank)?x.tfRank:(x.ts0||0)),0);
+ let freePins=Math.max(0,3-tdPinnedOn(now.to).length);
+ TF.busy=true;
+ try{
+  mutate(()=>{
+   for(const {id} of now.rows){
+    const row=state.todos[id];
+    row.tfDay=now.to;row.sd=now.to;row.tfRank=++rank;row.ts=tfTs(row);
+    if(row.pin===now.day){
+     if(freePins>0){row.pin=now.to;freePins--;}else delete row.pin;
+    }
+    if(!now.schedules.has(id))continue;
+    const key=now.schedules.get(id),original=state.entries[now.day][key],stamp=Math.max(tfTs(original),tfTs(state.entries[now.to]?.[key]));
+    const target=state.entries[now.to]||(state.entries[now.to]={});
+    target[key]=Object.assign({},original,{ts:stamp});
+    if(original.ed===now.day)target[key].ed=now.to;
+    if(original.ed===addDays(now.day,1))target[key].ed=addDays(now.to,1);
+    state.entries[now.day][key]={del:1,ts:stamp};
+   }
+  });
+ }finally{TF.busy=false;}
 }

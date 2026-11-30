@@ -234,7 +234,8 @@ function scheduledEntry(id) {
   assert.deepEqual(state, before);
   clock.day = to;
   app.tfRender(true);
-  assert.ok(page.innerHTML.includes('あと 0件'));
+  assert.ok(page.innerHTML.includes('あと 5件'));
+  assert.ok(page.innerHTML.includes('前日までの未完了 · 5件'));
   const yesterdayButton = page.innerHTML.indexOf(offer + '>昨日の未完了を今日へ');
   assert.ok(yesterdayButton >= 0 && yesterdayButton < page.innerHTML.indexOf('id="tfPaper"'));
   click({ carryDay: from });

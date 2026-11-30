@@ -67,3 +67,79 @@ function tfBindSingle(){
   toast('ToDoを1件追加しました');
  };
 }
+
+function tfCard(x,next){
+ const id=esc(x.id),done=tdDone(x),edit=TF.edit&&TF.edit.id===x.id;
+ const grip=!TF.search&&!done&&tfDate(x)===todayStr()?'<button type="button" class="tf-grip" data-grip="'+id+'" aria-label="長押しで並べ替え。上下キーでも移動">⠿</button>':'';
+ if(x.tfDivider)return '<div class="tf-divider" data-row="'+id+'"><span>今日、最低ここまで</span>'+grip+'</div>';
+ let h='<article class="tf-card'+(next?' tf-next':'')+'" data-row="'+id+'">';
+ if(TF.search||tfDate(x)!==todayStr())h+='<small>'+esc(tfDate(x)||'日付なし')+' · '+(done?'完了':'未完了')+(x.quit?' · 保留済み':'')+'</small>';
+ if(edit)return h+'<label>大タイトル<input id="tfTitle" type="text" value="'+esc(TF.edit.t)+'"></label><label>簡単な内容<textarea id="tfDetail" rows="3">'+esc(TF.edit.c)+'</textarea></label><div class="tf-actions"><button class="tf-quiet" data-action="cancelEdit">戻る</button><button class="tf-primary" data-action="saveEdit">保存する</button></div></article>';
+ if(TF.confirm===x.id)return h+'<h3>完了にしてもいいですか？</h3><p>'+esc(x.t)+'</p><div class="tf-actions"><button id="tfNo" class="tf-quiet" data-action="no">いいえ、戻る</button><button class="tf-primary" data-yes="'+id+'">はい、完了にする</button></div></article>';
+ if(TF.dateEdit?.id===x.id)return h+tfDateEditor(x)+'</article>';
+ if(next)h+='<div class="tf-next-label">次はこれ</div>';
+ h+='<div class="tf-row"><button class="tf-check" '+(done?'data-undo':'data-complete')+'="'+id+'" aria-label="'+(done?'未完了に戻す':'完了の確認')+'">'+(done?'☑':'□')+'</button><div class="tf-copy"><h3>'+esc(x.t)+'</h3>'+(x.c?'<p>'+esc(x.c)+'</p>':'')+'</div>'+grip+'</div><div class="tf-actions">'+(!done&&!x.quit&&!tdHib(x)?'<button class="tf-link" data-change-day="'+id+'">日付を変更</button>':'')+'<button class="tf-link" data-edit="'+id+'">✎ その場で編集</button><button class="tf-link" data-settings="'+id+'" aria-label="時刻・分類などの設定">⋯</button></div></article>';
+ return h;
+}
+
+function tfOtherDays(day){
+ const tomorrow=addDays(day,1),earlier=[],next=[];
+ const candidates=tfRows().filter(x=>!x.tfDivider&&!x.done&&!x.quit&&!tdHib(x)&&
+  (tfDate(x)<day||tfDate(x)===tomorrow));
+ // Match tdRowOf's first linked activity, scanning the diary only once.
+ const ids=new Set(candidates.map(x=>x.id)),linkedDone=new Set();
+ if(ids.size)for(const entries of Object.values(state.entries||{})){
+  for(const entry of Object.values(entries||{})){
+   if(!entry||entry.del||!Array.isArray(entry.acts))continue;
+   for(const act of entry.acts)if(act&&ids.delete(act.td)&&act.st==='done')linkedDone.add(act.td);
+  }
+  if(!ids.size)break;
+ }
+ for(const x of candidates){
+  if(!linkedDone.has(x.id))(tfDate(x)===tomorrow?next:earlier).push(x);
+ }
+ earlier.sort((a,b)=>tfDate(b).localeCompare(tfDate(a))||tfOrder(a,b));
+ return {earlier,next:next.sort(tfOrder)};
+}
+function tfOtherSections({earlier,next}){
+ const cards=rows=>rows.map(x=>tfCard(x,false)).join('');
+ let h=earlier.length?'<section aria-label="前日までの未完了"><h3>前日までの未完了 · '+earlier.length+'件</h3>'+cards(earlier)+'</section>':'';
+ if(next.length){
+  h+='<details class="tf-done" id="tfTomorrow"'+(TF.tomorrowOpen?' open':'')+'><summary>明日のToDo · '+next.length+'件</summary>'+cards(next)+'</details>';
+ }
+ return h;
+}
+function tfDateEditor(x){
+ const today=todayStr(),tomorrow=addDays(today,1);
+ const shortcut=(day,label)=>day===tfDate(x)?'':'<button class="tf-quiet" data-move-to="'+esc(day)+'">'+label+'</button>';
+ return '<h3>'+esc(x.t)+'</h3><label>予定日<input type="date" id="tfPickedDate" value="'+esc(tfDate(x))+'"></label>'+
+  '<div class="tf-actions">'+shortcut(today,'今日に移す')+shortcut(tomorrow,'明日に移す')+'</div>'+
+  '<div class="tf-actions"><button class="tf-quiet" data-action="dateCancel">戻る</button><button class="tf-primary" data-action="dateSave">この日付に変更</button></div>';
+}
+function tfHandleDate(button){
+ const {changeDay,moveTo,action}=button.dataset;
+ if(changeDay){
+  if(TF.edit||TF.busy||TF.composing)return true;
+  const x=state.todos[changeDay];
+  if(!x||x.del)return true;
+  TF.confirm='';TF.carry=null;TF.dateEdit={id:changeDay,from:tfDate(x)};
+  tfRender(true);return true;
+ }
+ if(action==='dateCancel'){TF.dateEdit=null;tfRender(true);return true;}
+ if(!moveTo&&action!=='dateSave')return false;
+ const edit=TF.dateEdit,to=moveTo||$('tfPickedDate')?.value;
+ if(!edit||TF.busy)return true;
+ if(!to||!/^\d{4}-\d{2}-\d{2}$/.test(to)||fmt(parseD(to))!==to){tfMessage('予定日を選んでください。');return true;}
+ if(edit.from===to){TF.dateEdit=null;tfRender(true);return true;}
+ saveLocal(false);
+ if(localSaveFail){tfMessage('端末に保存できません。もう一度お試しください。');return true;}
+ const plan=tfCarryPreview(edit.from,to,edit.id);
+ TF.dateEdit=null;
+ if(!plan.rows.length){
+  tfRender(true);tfMessage(plan.skipped.length?'日記と一緒に記録した予定です。元の日付に残しました。':'別の画面で更新されています。予定日を確認してください。');return true;
+ }
+ tfMovePlannedRows(plan);
+ TF.carrySavePending=localSaveFail;
+ tfRender(true);tfMessage(localSaveFail?'端末への保存を再試行してください。':to+' に変更しました。');
+ return true;
+}

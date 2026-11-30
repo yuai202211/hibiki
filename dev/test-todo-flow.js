@@ -9,7 +9,7 @@ const ctx={state:{todos:{old:{t:'Old title',c:'old detail',d:'2026-11-27',ts:1},
  mutate:fn=>{fn();writes++;},saveLocal:()=>{},tdSet:(id,p)=>Object.assign(ctx.state.todos[id],p,{ts:Date.now()}),
  tdComplete:id=>{completions++;ctx.state.todos[id].done=1;ctx.state.todos[id].dn=day;},
  esc:x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))};
-vm.createContext(ctx);vm.runInContext(src,ctx);const run=s=>vm.runInContext(s.replace(/\n/g,'\\n'),ctx);ctx.tfRender=()=>{};
+vm.createContext(ctx);vm.runInContext(src+fs.readFileSync(path.join(__dirname,'todo-single.js'),'utf8'),ctx);const run=s=>vm.runInContext(s.replace(/\n/g,'\\n'),ctx);ctx.tfRender=()=>{};
 const preserved=JSON.stringify([ctx.state.entries,ctx.state.prep,ctx.state.memos.keep]);
 let p=run("tfParse('・Title A\nDetail A\n\nsecond paragraph\n・Title B\nDetail B')");assert.equal(p.items.length,2);assert.equal(p.items[0].c,'Detail A\n\nsecond paragraph');
 assert.equal(run("tfParse('Plain title\nbody').items[0].c"),'body');assert(run("tfParse('・\nbody').error"));assert.equal(run("tfParse('・valid\n・\ninvalid').items.length"),0);
