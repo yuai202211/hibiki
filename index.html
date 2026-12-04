@@ -2633,7 +2633,7 @@ scroll-behavior: auto;
 }
 </style>
 <link rel="stylesheet" href="./todo-flow.css?v=c50.39">
-<script src="./dev/todo-carry.js?v=c50.42"></script>
+<script src="./dev/todo-carry.js?v=c50.42"></script><script src="./dev/home-place.js?v=c50.47"></script>
 <script src="./dev/todo-single.js?v=c50.43"></script>
 <script src="./dev/night-goal.js?v=c50.45"></script>
 
@@ -3154,7 +3154,7 @@ const older=(newer===b)?a:b;
 for(const k in older)if(!known[k]&&!doneK.has(k)&&older[k]!==undefined)out[k]=older[k];
 for(const k in newer)if(!known[k]&&!doneK.has(k)&&newer[k]!==undefined)out[k]=newer[k];
 if((a&&a._cfg)||(b&&b._cfg))out._cfg=Object.assign({},(older&&older._cfg)||{},(newer&&newer._cfg)||{});
-plnMvDedup(out);
+plnMvDedup(out); if(out.homePlaceRename&&typeof normalizeHomePlaces==='function')normalizeHomePlaces(out);
 return out;
 function plnMvDedup(st){try{const P=st.plans||{},xf=['ad','tel','who','mo'],live=(d,k)=>{const x=(P[d]||{})[k];return x&&!x.del?x:null;};
 const give=(from,to)=>{xf.forEach(f=>{const v=from[f];if(v==null||v==='')return;if(to[f]==null||to[f]==='')to[f]=v;else if(f==='mo'&&String(to.mo).indexOf(v)<0)to.mo=to.mo+'\n'+v;});};
@@ -3187,7 +3187,7 @@ while(keys.length>1)localStorage.removeItem(keys.shift());
 
 function mutate(fn){
 snapshotDaily();
-fn();
+fn(); if(state.homePlaceRename&&typeof normalizeHomePlaces==='function')normalizeHomePlaces(state);
 state.updatedAt=Date.now();
 saveLocal(false);
 pendingCkpt=true;
@@ -3995,7 +3995,7 @@ let PIN_PLACES=[];
 const PIN5_N=[];
 const PIN5_H=["ue2nxa.tmqo9s","xf5hig.1ffvq55","1c1e6wt.tlqooj","jx70r0.1fry0z","1tl5emo.o26ut"];
 function pin5(){if(PIN5_N.length)return PIN5_N.slice();const want=PIN5_H;if(!want.length)return [];const hit={};
-const look=nm=>{if(!nm)return;const k=strHash(placeKey(nm));if(want.indexOf(k)>=0&&!hit[k])hit[k]=nm;};
+const look=nm=>{if(!nm)return;const k=strHash(placeKey(nm==='自宅'&&state.homePlaceRename?state.homePlaceRename.from:nm));if(want.indexOf(k)>=0&&!hit[k])hit[k]=nm;};
 for(const d in state.entries){const eo=state.entries[d];for(const k in eo){const en=eo[k];if(en&&!en.del&&en.p)look(en.p);}}
 (PIN_PLACES||[]).forEach(look);return want.map(k=>hit[k]).filter(Boolean);}
 function placePrefOf(nm){let best=null;for(const d in state.entries){const eo=state.entries[d];for(const k in eo){const en=eo[k];if(!en||en.del||en.mv||en.p!==nm||!prefOf(en.pf))continue;if(!best||d>best.d||(d===best.d&&(en.s||'')>(best.s||'')))best={d,s:en.s,pf:Number(en.pf)};}}return best?best.pf:placePf(nm);}
@@ -5107,7 +5107,7 @@ row('grey','#c3c8d4','⚪ クラウド未接続','claude.aiにログインして
 '<button class="savebtn" id="syncNow">☁ いまクラウドに保存（画面が読み直される）</button>'+
 '<button class="bkbtn" id="rescueNow">🛟 過去バージョンから救出を再実行</button>'+
 (typeof clSyncDiagHtml==='function'?clSyncDiagHtml():'')+
-'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.46）：'+
+'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.47）：'+
 '版庫 '+(function(){try{return state.vprobe?((state.vprobe.ok?'OK':'NG')+'('+state.vprobe.note+')'):'未検証';}catch(e){return '?';}})()+'<br>'+
 '起動 '+esc(BOOTLOG)+'<br>'+
 '保存エラー '+esc(PUBERR||'なし')+(permFail?'〔自動送信停止中。☁で再開／容量超過なら写真整理が必要〕':'')+(VERSFAIL?'〔版台帳の記録失敗〕':'')+'<br>'+
@@ -8972,7 +8972,7 @@ function srNorm(s){return String(s||'').normalize('NFKC').toLowerCase().replace(
 function srRange(){const t=todayStr();if(SRQ.per==='today')return [t,t];if(SRQ.per==='7')return [addDays(t,-6),t];if(SRQ.per==='30')return [addDays(t,-29),t];if(SRQ.per==='year')return [t.slice(0,4)+'-01-01',t];if(SRQ.per==='pick')return [SRQ.d1||'0000-00-00',SRQ.d2||'9999-99-99'];return ['0000-00-00','9999-99-99'];}
 function srKinds(en){const o=[];if(en.k)o.push(en.k);(en.acts||[]).forEach(a=>{if(!a)return;if(a.k)o.push(a.k);(a.kx||[]).forEach(x=>o.push(x));});return o;}
 function srRecText(en){const z=[en.p,en.rt,en.t];{const q=en.k&&kindOf(en.k);if(q)z.push(q.lb);}if(en.pf){const p=PREFS[en.pf-1];if(p)z.push(p[1]);}return srNorm(z.filter(Boolean).join(' '));}
-function srRowText(a){const z=[a.t,a.c,a.dx,a.bz];[a.k].concat(a.kx||[]).forEach(k=>{const q=k&&kindOf(k);if(q)z.push(q.lb);});(a.ai||[]).forEach(id=>{const q=aiTool(id);if(q)z.push(q.lb);});(a.ap||[]).forEach(id=>{const q=aipOf(id);if(q)z.push(q.lb);});return srNorm(z.filter(Boolean).join(' '));}
+function srRowText(a){const z=[a.t,a.c,a.dx,a.bz,a.p];[a.k].concat(a.kx||[]).forEach(k=>{const q=k&&kindOf(k);if(q)z.push(q.lb);});(a.ai||[]).forEach(id=>{const q=aiTool(id);if(q)z.push(q.lb);});(a.ap||[]).forEach(id=>{const q=aipOf(id);if(q)z.push(q.lb);});return srNorm(z.filter(Boolean).join(' '));}
 function srRowMin(a,en){if(a.s&&a.e)return durMin(a.s,a.e,a.e<a.s?1:0);if(Number(a.m)>0)return Number(a.m);return (en.s&&en.e&&!en.noT)?durMin(en.s,en.e,en.ed):0;}
 
 function srRun(){const [d1,d2]=srRange(),toks=srNorm(SRQ.q).split(/\s+/).filter(Boolean),out=[];
@@ -8982,7 +8982,7 @@ if(SRQ.tp&&SRQ.t1&&SRQ.t2){if(en.noT||!en.s)continue;const a=hmMin(en.s);let b=e
 if(!([0,1440,-1440].some(o=>a+o<y&&b+o>x)))continue;}
 if(SRQ.ty.length){const ty=en.brNoteId?'booknote':en.mv?'move':en.k==='incar'?'incar':'stay';if(SRQ.ty.indexOf(ty)<0)continue;}
 if(SRQ.pf.length&&!(SRQ.pf.indexOf(Number(en.pf))>=0||SRQ.pf.indexOf(Number(en.pf0))>=0))continue;
-if(SRQ.pl.length&&!SRQ.pl.some(p=>en.p===p||String(en.rt||'').indexOf(p)>=0))continue;
+if(SRQ.pl.length&&!SRQ.pl.some(p=>en.p===p||String(en.rt||'').indexOf(p)>=0||(en.acts||[]).some(a=>a&&a.p===p)))continue;
 if(SRQ.ks.length){const ks=srKinds(en);if(!SRQ.ks.some(x=>ks.indexOf(x)>=0))continue;}
 if(SRQ.ai.length&&!(en.acts||[]).some(a=>a&&(Array.isArray(a.ai)?a.ai:((AI_KINDS[a.k]||(a.kx||[]).some(k=>AI_KINDS[k]))?aiGuess(a.t+' '+(a.c||'')):[])).some(x=>SRQ.ai.indexOf(x)>=0))&&!((en.ai||[]).some(x=>SRQ.ai.indexOf(x)>=0)))continue;
 if(SRQ.ap.length&&!(en.acts||[]).some(a=>a&&(a.ap||[]).some(x=>SRQ.ap.indexOf(x)>=0)))continue;
@@ -13854,7 +13854,7 @@ return CL_BLANK;
 const CL_EMAIL='hibiki-email',CL_AUTO='hibiki-autologin',CL_PWDAY='hibiki-pwday';
 const clGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}};
 const clSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));}catch(e){}};
-const CL_APPVER="c50.46";
+const CL_APPVER="c50.47";
 function clDailyDue(){return cloudLoggedIn()&&clGet(CL_AUTO,'0')!=='1'&&clGet(CL_PWDAY,'')!==todayStr();}
 function clDailyReminder(strip){
 if(!strip||!CL.ready)return;
