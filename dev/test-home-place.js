@@ -41,6 +41,13 @@ assert.equal(st.entries[day].e.t,'新しい編集');assert.equal(st.entries[day]
 st.entries[day].e={p:'旧テスト　拠点',rt:'港 → 旧 テスト拠点',ts:33};
 context.normalizeHomePlaces(st);
 assert.equal(st.entries[day].e.p,home);assert.equal(st.entries[day].e.rt,'港 → 自宅');
+st.entries[day].e={p:old+'へ',t:note,acts:[{p:'港→'+old,c:note}],ts:40};
+st.entries[day].trip={p:'駅 → '+old+' → 港',ts:41};
+context.normalizeHomePlaces(st);
+assert.equal(st.entries[day].e.p,home);
+assert.equal(st.entries[day].e.acts[0].p,'港→自宅');
+assert.equal(st.entries[day].e.t,note);
+assert.equal(st.entries[day].trip.p,'駅 → 自宅 → 港');
 assert.ok(source.includes("if(out.homePlaceRename&&typeof normalizeHomePlaces==='function')normalizeHomePlaces(out)"));
 assert.ok(source.includes("if(state.homePlaceRename&&typeof normalizeHomePlaces==='function')normalizeHomePlaces(state)"));
 console.log('Home place checks passed');

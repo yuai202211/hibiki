@@ -7,19 +7,17 @@ function normalizeHomePlaces(st) {
   const letters = Array.from(old.replace(/\s/g,''));
   if (!letters.length) return;
   const escaped = letters.map(letter => letter.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
-  const alias = new RegExp('^' + escaped.join('\\s*') + '((?:\\s*前)?\\s*(?:周辺道路|路駐|付近))?$');
+  const alias = new RegExp('^' + escaped.join('\\s*') + '((?:\\s*前)?\\s*(?:周辺道路|路駐|付近))?(?:\\s*へ)?$');
 
   function name(value) {
     if (typeof value !== 'string' || !value.includes(letters[0])) return value;
-    const match = alias.exec(value.trim());
-    return match ? home + (match[1] || '') : value;
-  }
-  function route(value) {
-    if (typeof value !== 'string' || !value.includes(letters[0])) return value;
-    return value.split('→').map(part => {
-      const renamed = name(part);
-      return renamed === part ? part : part.replace(part.trim(), renamed);
-    }).join('→');
+    // Older diaries also store full itineraries in the stay's place field.
+    const renameStop = part => {
+      const match = alias.exec(part.trim());
+      return match ? home + (match[1] || '') : part;
+    };
+    if (!value.includes('→')) return renameStop(value);
+    return value.split('→').map(part => part.replace(part.trim(), () => renameStop(part.trim()))).join('→');
   }
   const next = row => (Number(row.ts) || 0) + 1;
   function renameRow(map, id, fields) {
@@ -39,7 +37,7 @@ function normalizeHomePlaces(st) {
           value = original.map(name);
           if (field === 'pinPlaces') value = [...new Set(value)];
         }
-      } else value = field === 'rt' ? route(original) : name(original);
+      } else value = name(original);
       if (value !== original) {
         if (!copy) copy = {...row, ts:next(row)};
         copy[field] = value;
