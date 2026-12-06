@@ -25,7 +25,8 @@ function nightNotice(goal,now){
   words.read=['仕事はここまで。熊谷手帳を10分読んで、寝る準備！','📖 就寝前の手帳を開く'];
   words.bed=['今日はここまで。今から寝よう！',nightClock(t.bed)+' 就寝目標'];
  }
- return {k:['night',t.wake,phase].join('|'),book:goal.nights===7&&phase==='read',reopen:goal.nights===7&&phase==='bed',cls:'night-goal '+(phase==='bed'?'over':'warn'),act:'goal',
+ const overdue=now>=t.bed+60000;
+ return {k:['night',t.wake,phase].join('|'),book:goal.nights===7&&phase==='read',reopen:goal.nights===7&&phase==='bed',cls:'night-goal '+(overdue?'over':'warn'),act:'goal',
   txt:words[phase][0],detail:words[phase][1]+' 起床目標 '+goal.wake+'（7時間睡眠）。'};
 }
 let nightTimer=0,nightDue=0;
