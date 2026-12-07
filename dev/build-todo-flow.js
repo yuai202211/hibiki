@@ -16,12 +16,17 @@ module.exports=function(h){
  section('function kbOn(host)','const kvTxt=', '');
  section('function kvCoverTop(el,top0)','const CMB=',fs.readFileSync(path.join(__dirname,'input-viewport.js'),'utf8'));
  section('function kvSheetTop(el)','function iosSw(', '');
+ // Touch keyboards must keep the original native editing host and selection.
+ rep("if(CMB.t&&CMB.t!==t){cmbSync();cmbBack();}","if(mobileInputLayout()&&!CMB.open){if(document.activeElement!==t&&t.offsetHeight)t.focus({preventScroll:true});return;}if(CMB.t&&CMB.t!==t){cmbSync();cmbBack();}");
+ for(const start of ["$('o1t').oninput=()=>{","ta.oninput=()=>{frs[i]=ta.value;","x.oninput=()=>{mvPts[i]=x.value;"]){
+  rep(start,start.replace('()=>{','(ev)=>{if(ev&&(ev.isComposing||imeField===ev.target))return;'));
+ }
  // Keep IME candidates in the native editor until commit. A synthetic input
  // on the hidden source also writes into the activity and draft fields.
  rep("if(t&&t.id==='cmTa')cmbSync();","if(t&&t.id==='cmTa'&&!ev.isComposing&&imeField!==t)cmbSync();");
  rep("if(document.activeElement!==ta)return;const b=ev.target.closest","if(document.activeElement!==ta||imeField===ta)return;const b=ev.target.closest");
  rep("if(CMB.t&&CMB.t!==t){cmbSync();","if(CMB.t===t&&document.activeElement===ta)return;if(CMB.t&&CMB.t!==t){cmbSync();");
- rep("$('shSave').onclick=()=>{","$('shSave').onclick=()=>{if(CMB.open){if(imeField===$('cmTa')){toast('変換を確定してから記録してください');return;}cmbSync();}");
+ rep("$('shSave').onclick=()=>{","$('shSave').onclick=()=>{if(imeField&&$('sheet').contains(imeField)){toast('変換を確定してから記録してください');return;}if(CMB.open)cmbSync();");
  // Never time out of protecting a focused editor during a cloud refresh.
  rep('if(window.__rendPend){window.__rendPend=false;try{render();','if(window.__rendPend&&!paneBusy()){window.__rendPend=false;try{render();');
  rep('function renderTimeline(pane){',"function renderTimeline(pane){if(pane.contains(document.activeElement)&&(imeField===document.activeElement||document.activeElement.matches('.hinl textarea'))){window.__rendPend=true;return;}");

@@ -5,6 +5,13 @@
 }
 #sheet textarea, #sheet2 textarea {overflow-y: auto !important}
 @media (max-width: 499px), (pointer: coarse) {
+ #sheet .hbox {flex-wrap:wrap;align-items:center}
+ #sheet .hbox .pre {flex:0 0 100%;max-width:100%}
+ #sheet .hbox .bar {display:none}
+ #sheet .hbox textarea, #sheet #acRows .unit .hbox .ac-t {
+  height:4.5em;flex:1 1 0;min-width:0;
+ }
+ #sheet .hbox:focus-within {border-color:#009f70}
  .app textarea {
   max-height: var(--input-room, 48dvh);
   overflow-y: auto !important;

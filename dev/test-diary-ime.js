@@ -10,7 +10,7 @@ for(const width of [390,1280]){
  const actions={},timers=[],fields={},doc={addEventListener:(k,f)=>(actions[k]??=[]).push(f)};
  const fire=(type,target,extra={})=>(actions[type]||[]).forEach(f=>f({target,...extra}));
  const field=id=>({id,tagName:'TEXTAREA',isConnected:true,value:'',dataset:{},
-  matches:()=>true,closest:()=>true,dispatchEvent(e){this.oninput?.(e);fire(e.type,this);}});
+  matches:()=>true,closest:()=>true,dispatchEvent(e){this.oninput?.({target:this,type:e.type});fire(e.type,this);}});
  const ta=doc.activeElement=fields.cmTa=field('cmTa');
  const rows=[field('a'),field('b')].map(t=>({dataset:{},querySelector:s=>s==='.ac-t'?t:nullTime(s)}));
  function nullTime(s){return ['.ac-s','.ac-e'].includes(s)?{value:''}:null;}
@@ -24,7 +24,7 @@ for(const width of [390,1280]){
  run(part('const kvTxt=','function cmbEl()')+line('function cmbSync()')+'\n'+
   line("document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.id==='cmTa'")+
   '\n'+part('function paneBusy()','function verBusy()'));
- run("let acts=[];"+part('const acRead=()=>','const acSum=')+"\n"+part("$('o1t').oninput=()=>",";{const s=$('hitoSw1')"));
+ run("let acts=[];"+part('const acRead=()=>','const acSum=')+"\n"+part("$('o1t').oninput=",";{const s=$('hitoSw1')"));
  const read=()=>run('acRead();(()=>{'+line('const actsS=acts.map(a=>')+'return actsS.map(x=>x.t).join("|")})()');
  for(const [src,expected] of [[fields.o1t,'日本語'],[rows[1].querySelector('.ac-t'),'日本語|変換']]){
   ctx.src=src;run('CMB.t=src;CMB.open=true');

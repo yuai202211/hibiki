@@ -63,7 +63,7 @@ document.addEventListener('focusin',event=>{
  const sheet=t.closest('#sheet');
  if(sheet){
   sheet.classList.add('kbty');
-  if(t.tagName==='TEXTAREA'&&!t.closest('#cmBar')&&cmbEl()&&!t.classList.contains('cm-away'))cmbOpen(t);
+  if(t.tagName==='TEXTAREA'&&!mobileInputLayout()&&!t.closest('#cmBar')&&cmbEl()&&!t.classList.contains('cm-away'))cmbOpen(t);
  }
  scheduleInput();
 });
@@ -77,6 +77,7 @@ document.addEventListener('compositionend',event=>{
  if(imeField===event.target)imeField=null;
  imeCommit=event.target;imeAt=Date.now();
  if(event.target.id==='cmTa'&&event.target===$('cmTa'))cmbSync();
+ else if(event.target.oninput&&event.target.matches('#o1t,.fr-t,.mvpi'))event.target.oninput();
  if(inputPending)scheduleInput();
 },true);
 (window.visualViewport||window).addEventListener('resize',scheduleInput);
