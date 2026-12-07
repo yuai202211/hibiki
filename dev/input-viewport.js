@@ -26,6 +26,12 @@ function revealInput(field,viewportTop,viewportBottom){
  if(Math.abs(delta)>2)sc.scrollTop+=Math.round(delta);
 }
 let inputTimer=0,imeField=null,inputPending=false;
+// Safari may end composition just before delivering the same Enter key.
+let imeCommit=null,imeAt=0;
+function imeKey(e){
+ return e.isComposing||e.keyCode===229||e.target===imeField||
+  (e.target===imeCommit&&Date.now()-imeAt<60);
+}
 function settleInput(){
  const app=$('app'),field=document.activeElement,vv=window.visualViewport;
  if(!app)return;
@@ -63,11 +69,14 @@ document.addEventListener('focusin',event=>{
 });
 document.addEventListener('focusout',event=>{
  if(imeField===event.target)imeField=null;
+ if(imeCommit===event.target)imeCommit=null;
  if(kvTxt(event.target))scheduleInput();
 });
-document.addEventListener('compositionstart',event=>{imeField=event.target;});
+document.addEventListener('compositionstart',event=>{imeField=event.target;imeCommit=null;},true);
 document.addEventListener('compositionend',event=>{
  if(imeField===event.target)imeField=null;
+ imeCommit=event.target;imeAt=Date.now();
+ if(event.target.id==='cmTa'&&event.target===$('cmTa'))cmbSync();
  if(inputPending)scheduleInput();
-});
+},true);
 (window.visualViewport||window).addEventListener('resize',scheduleInput);

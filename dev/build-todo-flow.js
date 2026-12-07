@@ -16,6 +16,23 @@ module.exports=function(h){
  section('function kbOn(host)','const kvTxt=', '');
  section('function kvCoverTop(el,top0)','const CMB=',fs.readFileSync(path.join(__dirname,'input-viewport.js'),'utf8'));
  section('function kvSheetTop(el)','function iosSw(', '');
+ // Keep IME candidates in the native editor until commit. A synthetic input
+ // on the hidden source also writes into the activity and draft fields.
+ rep("if(t&&t.id==='cmTa')cmbSync();","if(t&&t.id==='cmTa'&&!ev.isComposing&&imeField!==t)cmbSync();");
+ rep("if(document.activeElement!==ta)return;const b=ev.target.closest","if(document.activeElement!==ta||imeField===ta)return;const b=ev.target.closest");
+ rep("if(CMB.t&&CMB.t!==t){cmbSync();","if(CMB.t===t&&document.activeElement===ta)return;if(CMB.t&&CMB.t!==t){cmbSync();");
+ rep("$('shSave').onclick=()=>{","$('shSave').onclick=()=>{if(CMB.open){if(imeField===$('cmTa')){toast('変換を確定してから記録してください');return;}cmbSync();}");
+ // Never time out of protecting a focused editor during a cloud refresh.
+ rep('if(window.__rendPend){window.__rendPend=false;try{render();','if(window.__rendPend&&!paneBusy()){window.__rendPend=false;try{render();');
+ rep('function renderTimeline(pane){',"function renderTimeline(pane){if(pane.contains(document.activeElement)&&(imeField===document.activeElement||document.activeElement.matches('.hinl textarea'))){window.__rendPend=true;return;}");
+ rep('if(sheetSt&&sheetSt.wr&&!sheetSt.saved&&sheetSt.mkDraft){const g=sheetSt.mkDraft();',"if(imeField&&sh.contains(imeField))return;if(sheetSt&&sheetSt.wr&&!sheetSt.saved&&sheetSt.mkDraft){const g=sheetSt.mkDraft();");
+ rep("['input','change','click'].forEach(t=>sh.addEventListener(t,sv))","['input','change','click','compositionend'].forEach(t=>sh.addEventListener(t,sv))");
+ rep("['input','change','click'].forEach(t=>sh.removeEventListener(t,sv))","['input','change','click','compositionend'].forEach(t=>sh.removeEventListener(t,sv))");
+ for(const prefix of ["ip.onkeydown=ev=>{","$('nowHito').onkeydown=ev=>{","pi.onkeydown=ev=>{","pin.onkeydown=ev=>{","$('shPlace').addEventListener('keydown',ev=>{","x.onkeydown=ev=>{"]){
+  const a=prefix+"if(ev.key==='Enter'&&!ev.isComposing";
+  if(!h.includes(a))throw Error('diary IME anchor: '+prefix);
+  h=h.split(a).join(prefix+"if(imeKey(ev))return;if(ev.key==='Enter'");
+ }
  rep("a.closest('#scr,#pane,#sheet,#sheet2')","a.closest('#scr,#pane,#sheet,#sheet2,#page')");
  rep('if(f){try{f.scrollIntoView({block:\'center\'});}catch(e){}hitoFocus(f);}','if(f)hitoFocus(f);');
  rep('try{el.focus();const n=String(el.value', 'try{el.focus({preventScroll:true});const n=String(el.value');

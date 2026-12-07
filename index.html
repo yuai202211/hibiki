@@ -2776,6 +2776,12 @@ r.bottom>bottom?r.bottom-bottom:Math.min(0,r.top-top);
 if(Math.abs(delta)>2)sc.scrollTop+=Math.round(delta);
 }
 let inputTimer=0,imeField=null,inputPending=false;
+// Safari may end composition just before delivering the same Enter key.
+let imeCommit=null,imeAt=0;
+function imeKey(e){
+return e.isComposing||e.keyCode===229||e.target===imeField||
+(e.target===imeCommit&&Date.now()-imeAt<60);
+}
 function settleInput(){
 const app=$('app'),field=document.activeElement,vv=window.visualViewport;
 if(!app)return;
@@ -2813,13 +2819,16 @@ scheduleInput();
 });
 document.addEventListener('focusout',event=>{
 if(imeField===event.target)imeField=null;
+if(imeCommit===event.target)imeCommit=null;
 if(kvTxt(event.target))scheduleInput();
 });
-document.addEventListener('compositionstart',event=>{imeField=event.target;});
+document.addEventListener('compositionstart',event=>{imeField=event.target;imeCommit=null;},true);
 document.addEventListener('compositionend',event=>{
 if(imeField===event.target)imeField=null;
+imeCommit=event.target;imeAt=Date.now();
+if(event.target.id==='cmTa'&&event.target===$('cmTa'))cmbSync();
 if(inputPending)scheduleInput();
-});
+},true);
 (window.visualViewport||window).addEventListener('resize',scheduleInput);
 
 const CMB={t:null,w:null,ph:null,loc:null,open:false,pend:null,last:null};
@@ -2832,7 +2841,7 @@ function cmbAway(t){const w=(t.parentElement&&t.parentElement.classList.contains
 function cmbBack(){try{if(CMB.ph&&CMB.ph.parentNode)CMB.ph.parentNode.removeChild(CMB.ph);}catch(e){}try{if(CMB.w)CMB.w.classList.remove('cm-away');}catch(e){}CMB.ph=null;CMB.w=null;}
 function cmbSync(){const t=CMB.t,ta=$('cmTa');if(!t||!ta||!t.isConnected)return;if(t.value!==ta.value){t.value=ta.value;try{t.dispatchEvent(new Event('input',{bubbles:true}));}catch(e){}}}
 function cmbOpen(t,focus){const bar=cmbEl(),ta=$('cmTa'),sh=$('sheet');if(!bar||!ta||!t||!sh||t===ta||t.closest('#cmBar')||!sh.contains(t))return;
-if(CMB.t&&CMB.t!==t){cmbSync();cmbBack();}
+if(CMB.t===t&&document.activeElement===ta)return;if(CMB.t&&CMB.t!==t){cmbSync();cmbBack();}
 CMB.t=t;CMB.loc=cmbLoc(t);CMB.open=true;cmbPre(t);$('cmWho').textContent=cmbWho(t);ta.placeholder=t.placeholder||'コメントを書く…';
 if(ta.value!==t.value){ta.value=t.value;try{const g=ta.parentElement;if(g&&g.classList.contains('tagrow'))g.dataset.v=ta.value;}catch(e){}}
 cmbAway(t);bar.classList.add('open');sh.classList.add('kbty');try{taGrow(ta);}catch(e){}
@@ -2850,8 +2859,8 @@ if(D.rk!=null||D.aitl!=null||D.aip!=null){const r=b.closest('.actrow'),i=r?[...$
 document.addEventListener('click',ev=>{try{if(!cmbEl())return;const o2=$('ovl2'),open2=!!(o2&&o2.classList.contains('open'));
 if(ev.target.closest&&ev.target.closest('#sheet2')){if(!open2&&CMB.last){const L=CMB.last;CMB.last=null;cmbGo(L);}return;}
 const p=CMB.pend;CMB.pend=null;if(!p)return;if(open2){CMB.last=p;return;}cmbGo(p);}catch(e){}});
-document.addEventListener('mousedown',ev=>{try{if(!CMB.open)return;const ta=$('cmTa');if(document.activeElement!==ta)return;const b=ev.target.closest&&ev.target.closest('button,.chip,[role=button],.cm-ph');if(b&&b.closest('#sheet')&&!b.closest('#cmBar'))ev.preventDefault();}catch(e){}},true);
-document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.id==='cmTa')cmbSync();});
+document.addEventListener('mousedown',ev=>{try{if(!CMB.open)return;const ta=$('cmTa');if(document.activeElement!==ta||imeField===ta)return;const b=ev.target.closest&&ev.target.closest('button,.chip,[role=button],.cm-ph');if(b&&b.closest('#sheet')&&!b.closest('#cmBar'))ev.preventDefault();}catch(e){}},true);
+document.addEventListener('input',ev=>{const t=ev.target;if(t&&t.id==='cmTa'&&!ev.isComposing&&imeField!==t)cmbSync();});
 document.addEventListener('focusout',ev=>{const t=ev.target;if(!t||t.id!=='cmTa')return;setTimeout(()=>{if(document.activeElement!==$('cmTa'))cmbClose();},250);});
 document.addEventListener('click',ev=>{const x=ev.target.closest&&ev.target.closest('#cmX');if(!x)return;ev.preventDefault();cmbClose();});
 
@@ -3468,7 +3477,7 @@ sessionStorage.setItem('nippo10-esc',JSON.stringify({state:slim,t:Date.now()}));
 }
 let verChkAt=0;
 function paneBusy(){try{const a=document.activeElement;return !!(a&&a.matches&&a.matches('input,select,textarea')&&!a.readOnly&&a.closest('#scr,#pane,#sheet,#sheet2,#page'));}catch(e){return false;}}
-window.__rendPend=false;function renderSoon(){if(paneBusy()){if(!window.__rendPend){window.__rendPend=true;setTimeout(()=>{if(window.__rendPend){window.__rendPend=false;try{render();}catch(e){}}},180000);}return;}window.__rendPend=false;render();}
+window.__rendPend=false;function renderSoon(){if(paneBusy()){if(!window.__rendPend){window.__rendPend=true;setTimeout(()=>{if(window.__rendPend&&!paneBusy()){window.__rendPend=false;try{render();}catch(e){}}},180000);}return;}window.__rendPend=false;render();}
 document.addEventListener('focusout',()=>{setTimeout(()=>{if(window.__rendPend&&!paneBusy()){window.__rendPend=false;try{render();}catch(e){}}},300);});
 function verBusy(){try{const o=$('ovl').classList.contains('open');const pw=[...$('sheet').querySelectorAll('input[type=password],input[type=email]')].some(x=>x.value);return (o&&(!!sheetSt||pw||sheetDirty))||$('ovl2').classList.contains('open')||($('page').classList.contains('open')&&pageMode==='memoEd')||paneBusy();}catch(e){return false;}}
 async function appVerCheck(force){try{
@@ -4420,7 +4429,7 @@ el.innerHTML='<span>'+esc(msg)+'</span>'+((ref&&!open)?'<button type="button" cl
 {const b=el.querySelector('.ub-hb');if(b)b.onclick=()=>paint(true);}
 if(open){clearTimeout(el._t);const ip=el.querySelector('.ub-in'),go=()=>{const v=ip.value.trim();hide();if(v)hitoAdd(ref.d,ref.k,v);};
 el.querySelector('.ub-ok').onclick=go;el.querySelector('.ub-x').onclick=hide;
-ip.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();go();}else if(ev.key==='Escape')hide();};
+ip.onkeydown=ev=>{if(imeKey(ev))return;if(ev.key==='Enter'){ev.preventDefault();go();}else if(ev.key==='Escape')hide();};
 try{ip.focus();}catch(e){}}
 else el._t=setTimeout(hide,5000);};
 paint(!!ref&&hitoMust());el.classList.add('show');
@@ -4441,7 +4450,7 @@ ip0.addEventListener('input',()=>{try{const v=ip0.value;if(v.trim())localStorage
 const go=()=>{const ip=$('nowHito'),v=String(ip.value||'').trim();if(!v){try{ip.focus();}catch(e){}return;}const t=nowTarget();ip.value='';try{localStorage.removeItem('hibiki-now-draft');}catch(e){}
 if(t){ui._jump=(t.d===ui.date)?t.k:'last';hitoAdd(t.d,t.k,v);diJumpKick();}
 else{const d=todayStr(),s=nowHM(),key='e'+Date.now()+Math.floor(Math.random()*1e4);mutate(()=>{state.entries[d]=state.entries[d]||{};state.entries[d][key]={s,p:placeBefore(d,s)||'',t:v,ph:[],ts:Date.now()};});ui._jump=key;toast('✓ '+s+' の📝に入れた');render();}};
-$('nowHitoOk').onclick=go;$('nowHito').onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();go();}};}
+$('nowHitoOk').onclick=go;$('nowHito').onkeydown=ev=>{if(imeKey(ev))return;if(ev.key==='Enter'){ev.preventDefault();go();}};}
 const o=nowTarget();w.querySelector('.to').innerHTML='→ '+(o?'いま続いている記録：'+(o.en.mv?rtVHtml(o.en.rt,TRICON[o.en.tr]||'🚗',' '+esc((o.d!==todayStr()?'前日 ':'')+(o.en.s||'')+'〜')):esc(nowTgLb(o))):'今の時刻の📝として入る');iosSet($('hitoSw3'),hitoMust());{const a=$('app');if(a&&w.offsetHeight)a.style.setProperty('--nbh',w.offsetHeight+'px');}}
 let HCM=null;
 function hcmDft(d,k,v){let M={};try{M=JSON.parse(localStorage.getItem('hibiki-hcm-draft')||'{}')||{};}catch(e){M={};}const id=d+'|'+k;if(v===undefined)return M[id]||'';if(String(v).trim())M[id]=v;else delete M[id];try{localStorage.setItem('hibiki-hcm-draft',JSON.stringify(M));}catch(e){}return v;}
@@ -4454,7 +4463,7 @@ row.insertAdjacentHTML('afterend','<div class="hinl"><textarea rows="1" placehol
 const box=row.nextElementSibling,ip=box.querySelector('textarea');ip.value=HCM.v;box.addEventListener('click',ev=>ev.stopPropagation());
 ip.oninput=()=>{if(HCM)HCM.v=ip.value;hcmDft(d,k,ip.value);const hb=row.querySelector('.hcm');if(hb)hb.classList.toggle('hdft',!!ip.value.trim());};if(ip.value)setTimeout(()=>{try{taGrow(ip);}catch(e){}},0);ip.onfocus=()=>{if(HCM)HCM.f=true;};ip.onblur=()=>{if(HCM&&ip.isConnected)HCM.f=false;};
 const go=()=>{const v=ip.value.trim();HCM=null;box.remove();hcmDft(d,k,'');{const hb=row.querySelector('.hcm');if(hb)hb.classList.remove('hdft');}if(v)hitoAdd(d,k,v);};
-box.querySelector('.ok').onclick=go;ip.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();go();}else if(ev.key==='Escape'){HCM=null;box.remove();}};
+box.querySelector('.ok').onclick=go;ip.onkeydown=ev=>{if(imeKey(ev))return;if(ev.key==='Enter'){ev.preventDefault();go();}else if(ev.key==='Escape'){HCM=null;box.remove();}};
 if(HCM.f)try{ip.focus({preventScroll:!!re});}catch(e){}}
 function ubDel(d,k,sel){return ()=>{try{if(sel){const s=$('sheet2');if(s&&s.querySelector(sel))closeSub();}mutate(()=>{state.entries[d]=state.entries[d]||{};state.entries[d][k]={del:1,ts:Date.now()};});toast('↩ 取り消した');}catch(e){}};}
 let slpUndone=false;
@@ -4619,7 +4628,7 @@ return h+'</span>';
 let topView='diary';
 try{if(/[?&]ck=1/.test(location.search))topView='top';}catch(e){}
 try{if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',ev=>{try{if(ev.data&&ev.data.hibiki==='ck'){topView='top';ui.tab='di';ui.date=todayStr();if(typeof closePage==='function')closePage();render();const sc=$('scr');if(sc)sc.scrollTop=0;}}catch(e){}});}catch(e){}
-function renderTimeline(pane){
+function renderTimeline(pane){if(pane.contains(document.activeElement)&&(imeField===document.activeElement||document.activeElement.matches('.hinl textarea'))){window.__rendPend=true;return;}
 const t=todayStr(),isToday=ui.date===t;
 const nowH=new Date().getHours();
 const eo=entriesOf(ui.date);
@@ -5107,7 +5116,7 @@ row('grey','#c3c8d4','⚪ クラウド未接続','claude.aiにログインして
 '<button class="savebtn" id="syncNow">☁ いまクラウドに保存（画面が読み直される）</button>'+
 '<button class="bkbtn" id="rescueNow">🛟 過去バージョンから救出を再実行</button>'+
 (typeof clSyncDiagHtml==='function'?clSyncDiagHtml():'')+
-'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.49）：'+
+'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.50）：'+
 '版庫 '+(function(){try{return state.vprobe?((state.vprobe.ok?'OK':'NG')+'('+state.vprobe.note+')'):'未検証';}catch(e){return '?';}})()+'<br>'+
 '起動 '+esc(BOOTLOG)+'<br>'+
 '保存エラー '+esc(PUBERR||'なし')+(permFail?'〔自動送信停止中。☁で再開／容量超過なら写真整理が必要〕':'')+(VERSFAIL?'〔版台帳の記録失敗〕':'')+'<br>'+
@@ -5334,7 +5343,7 @@ const mvPaint=focusIx=>{const w=$('mvPts');if(!w)return;const auto=$('mvRt').cla
 w.innerHTML=mvPts.map((p,i)=>'<div class="mvpt'+(i>0&&i<mvPts.length-1&&mvPts.length>3?' uc u'+((i-1)%4):'')+'"><span>'+(i===0?'🟢 出発':i===mvPts.length-1?'🏁 到着':'⋯ 経由'+(mvPts.length>3?i:''))+'</span><input type="text" class="mvpi'+(auto&&i===0&&p?' auto':'')+'" value="'+esc(p)+'" placeholder="'+(i===0?'どこから':'どこへ')+'">'+(i>0?'<button class="mvpx lbl" aria-label="この行を消す">✕<small class="bn">消す</small></button>':'')+'</div>'+(sheetSt.mvCmOn?'<textarea class="mvcm" rows="1" data-mvc="'+i+'" placeholder="💬 '+(i===0?'出発':i===mvPts.length-1?'到着':'経由')+'でのコメント">'+esc(mvCm[i]||'')+'</textarea>':'')).join('');
 w.querySelectorAll('.mvcm').forEach(t=>{const i=+t.dataset.mvc;try{taGrow(t);}catch(e){}t.oninput=()=>{mvCm[i]=t.value;try{taGrow(t);}catch(e){}};});
 w.querySelectorAll('.mvpi').forEach((x,i)=>{x.oninput=()=>{mvPts[i]=x.value;$('mvRt').classList.remove('auto');x.classList.remove('auto');mvSync();};
-x.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing&&ev.keyCode!==229){ev.preventDefault();if(i===mvPts.length-1){mvPts.push('');mvCm.push('');mvSync();mvPaint(mvPts.length-1);}else{const nx=w.querySelectorAll('.mvpi')[i+1];if(nx)nx.focus();}}};});
+x.onkeydown=ev=>{if(imeKey(ev))return;if(ev.key==='Enter'&&ev.keyCode!==229){ev.preventDefault();if(i===mvPts.length-1){mvPts.push('');mvCm.push('');mvSync();mvPaint(mvPts.length-1);}else{const nx=w.querySelectorAll('.mvpi')[i+1];if(nx)nx.focus();}}};});
 w.querySelectorAll('.mvpx').forEach((b,j)=>b.onclick=()=>{mvPts.splice(j+1,1);mvCm.splice(j+1,1);mvSync();mvPaint();});try{cmbRetarget();}catch(e){}
 if(focusIx!=null){const t=w.querySelectorAll('.mvpi')[focusIx];if(t){try{t.focus();}catch(e){}}}};
 mvPaint();
@@ -5426,7 +5435,7 @@ const flowTo=el=>{if(!el)return;setTimeout(()=>{try{const sh=$('sheet'),r=el.get
 const flowNext=step=>{if(!sheetSt)return;if(step==='place')flowTo(eType==='move'?$('secMove'):$('eType'));else if(step==='do')flowTo($('recDo'));else if(step==='rows')flowTo($('acRows'));};
 sheetSt.flowNext=flowNext;
 $('shPlace').addEventListener('change',()=>{if($('shPlace').value.trim()&&eType!=='move')flowNext('do');});
-$('shPlace').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&!ev.isComposing&&ev.keyCode!==229){ev.preventDefault();$('shPlace').blur();}});
+$('shPlace').addEventListener('keydown',ev=>{if(imeKey(ev))return;if(ev.key==='Enter'&&ev.keyCode!==229){ev.preventDefault();$('shPlace').blur();}});
 $('eType').querySelectorAll('button').forEach(b=>b.addEventListener('click',updDur));
 {const cs=$('eCarSw');if(cs)cs.onclick=()=>{eTouched=true;const S=sheetSt.sel;S.car=!S.car;sheetSt.sub=!(S.stay||S.move||S.car);eType=S.move?'move':S.car?'incar':'stay';mty();updDur();if(sheetSt.sub)toast('サブ日記にした（📍🚗🚙 全部OFF）');};}
 const okT=v=>/^\d{2}:\d{2}$/.test(String(v||''));
@@ -5499,7 +5508,7 @@ r.querySelectorAll('[data-rsk]').forEach(b=>b.onclick=()=>{acRead();const a=acts
 r.querySelectorAll('[data-rcar]').forEach(b=>b.onclick=()=>{acRead();const a=acts[i];if(!a)return;if(a.car)delete a.car;else a.car=1;
 {const S=sheetSt.sel;if(a.car&&S&&S.car){S.car=false;if(!S.stay&&!S.move)S.stay=true;sheetSt.sub=false;eType=S.move?'move':'stay';try{mty();}catch(e){}toast('🚙 この組だけ車内にした（記録全体の車内は外した）');}}
 acPaint();});
-{const pi=r.querySelector('.ac-pl');if(pi){const mk=()=>r.querySelectorAll('[data-rpl]').forEach(x=>x.classList.toggle('sel',x.dataset.rpl===pi.value.trim()));pi.oninput=mk;pi.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();pi.blur();}};
+{const pi=r.querySelector('.ac-pl');if(pi){const mk=()=>r.querySelectorAll('[data-rpl]').forEach(x=>x.classList.toggle('sel',x.dataset.rpl===pi.value.trim()));pi.oninput=mk;pi.onkeydown=ev=>{if(imeKey(ev))return;if(ev.key==='Enter'){ev.preventDefault();pi.blur();}};
 r.querySelectorAll('[data-rpl]').forEach(b=>b.onclick=()=>{pi.value=(pi.value.trim()===b.dataset.rpl)?'':b.dataset.rpl;mk();});}}
 {const qm=r.querySelector('[data-rqm]');if(qm)qm.onclick=()=>{acRead();qMore=!qMore;acPaint();};}
 r.querySelectorAll('.lblrow [data-hito]').forEach(s=>{s.onclick=hitoToggle;});});};
@@ -5813,11 +5822,11 @@ if(aS.length)ne.acts=aS;if(sheetSt.md)ne.md=1;ne.entryMode=sheetSt.one?'one':'mu
 const g={date:sheetSt.date,e:ne,pfA:!!sheetSt.pfAuto,pf0A:!!sheetSt.pf0Auto,ts:Date.now()};if(sheetSt.cuts&&sheetSt.cuts.length)g.cuts=JSON.parse(JSON.stringify(sheetSt.cuts));
 const phd={};ne.ph.concat(...aS.map(a=>a.ph||[])).forEach(id=>{const v=PH.mem[id];if(v&&String(v).indexOf('data:')===0&&!(state.photos&&state.photos[id]))phd[id]=v;});if(sheetSt.noPhd){const kp=id=>!!(state.photos&&state.photos[id]);ne.ph=ne.ph.filter(kp);aS.forEach(a=>{if(a.ph){a.ph=a.ph.filter(kp);if(!a.ph.length)delete a.ph;}});}else if(Object.keys(phd).length)g.phd=phd;
 return g;};
-if(sheetSt.wr){let dT=null;const sh=$('sheet'),sv=()=>{clearTimeout(dT);dT=setTimeout(()=>{try{if(sheetSt&&sheetSt.wr&&!sheetSt.saved&&sheetSt.mkDraft){const g=sheetSt.mkDraft();if(g){entDraft(g.date,g);sheetSt.dftW=true;const s=entDraft.st||{};if(s.cut)sheetSt.noPhd=1;if(s.cut&&!sheetSt.phCutTold){sheetSt.phCutTold=1;toast('📷 写真が大きくて下書きに入りきらない。写真は［記録］まで残せない');}else if(!s.ok&&!sheetSt.dftFailTold){sheetSt.dftFailTold=1;toast('⚠️ 端末の空きが足りず、下書きを残せない');}}else if(sheetSt.fromDft||sheetSt.dftW)entDraft(sheetSt.date,null);}}catch(e){}},800);};
-['input','change','click'].forEach(t=>sh.addEventListener(t,sv));sheetSt.dftOff=()=>{clearTimeout(dT);['input','change','click'].forEach(t=>sh.removeEventListener(t,sv));};}
+if(sheetSt.wr){let dT=null;const sh=$('sheet'),sv=()=>{clearTimeout(dT);dT=setTimeout(()=>{try{if(imeField&&sh.contains(imeField))return;if(sheetSt&&sheetSt.wr&&!sheetSt.saved&&sheetSt.mkDraft){const g=sheetSt.mkDraft();if(g){entDraft(g.date,g);sheetSt.dftW=true;const s=entDraft.st||{};if(s.cut)sheetSt.noPhd=1;if(s.cut&&!sheetSt.phCutTold){sheetSt.phCutTold=1;toast('📷 写真が大きくて下書きに入りきらない。写真は［記録］まで残せない');}else if(!s.ok&&!sheetSt.dftFailTold){sheetSt.dftFailTold=1;toast('⚠️ 端末の空きが足りず、下書きを残せない');}}else if(sheetSt.fromDft||sheetSt.dftW)entDraft(sheetSt.date,null);}}catch(e){}},800);};
+['input','change','click','compositionend'].forEach(t=>sh.addEventListener(t,sv));sheetSt.dftOff=()=>{clearTimeout(dT);['input','change','click','compositionend'].forEach(t=>sh.removeEventListener(t,sv));};}
 if(sheetSt.fromDft)setTimeout(()=>toast('📝 下書きから続き（保存は［記録］）'),120);
 {const dd=$('shDftDel');if(dd)dd.onclick=()=>{const dd0=sheetSt.date,old=(()=>{try{return sheetSt.mkDraft&&sheetSt.mkDraft();}catch(e){return null;}})()||entDraft(dd0);sheetSt.saved=true;entDraft(dd0,null);closeSheet();undoBar('🗑 下書きを消した',()=>{entDraft(dd0,old);toast('↩ 下書きを戻した');});};}
-$('shSave').onclick=()=>{
+$('shSave').onclick=()=>{if(CMB.open){if(imeField===$('cmTa')){toast('変換を確定してから記録してください');return;}cmbSync();}
 if(hitoGate())return;
 try{frSync();}catch(e){}
 if(sheetSt&&!sheetSt.sorted){acRead();const longQ=(eType==='stay'||eType==='incar')&&tE&&durMin(tS,tE,edN())>=240&&!acts.some(a=>a.k);
@@ -8523,7 +8532,7 @@ const markP=()=>{const c=cur(),v=c?c.p:'';S.querySelectorAll('[data-sqp]').forEa
 const markK=()=>{const c=cur();if(!c)return;S.querySelectorAll('[data-sqk]').forEach(b=>b.classList.toggle('on',!fresh&&c.ks.indexOf(b.dataset.sqk)>=0));};
 S.querySelectorAll('[data-sqp]').forEach(b=>b.onclick=()=>{const p=b.dataset.sqp;mvpRowSet(z=>{if(z.p===p)delete z.p;else z.p=p;});markP();});
 {const w=$('sqPl'),pick=p=>{mvpRowSet(z=>{z.p=p;});markP();rp();},rp=()=>{const c=cur();w.innerHTML=mvpPlHtml(c?c.p:'',true);plDialFix(w);mvpPlBind(w,pick,rp);};mvpPlBind(w,pick,rp);}
-{const pin=$('sqPin');pin.onchange=()=>{mvpPinFlush(pin);markP();};pin.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();pin.blur();}};}
+{const pin=$('sqPin');pin.onchange=()=>{mvpPinFlush(pin);markP();};pin.onkeydown=ev=>{if(imeKey(ev))return;if(ev.key==='Enter'){ev.preventDefault();pin.blur();}};}
 let fromS=true;const useK=k=>{const c=cur();if(!c)return;
 if(!isNew&&!fromS&&c.ks.indexOf(k)<0){closeSub();const c2=cur();if(c2)mvpSplit({o:c2.o,i:c2.r.i},nowHM(),'',k,'');return;}
 mvpRowSet(z=>{let a=fresh?[]:[z.k].concat(z.kx||[]).filter(Boolean);const i=a.indexOf(k);if(i>=0)a.splice(i,1);else a.push(k);if(!a.length)a=['rest'];z.k=a[0];z.t=(kindOf(a[0])||{}).lb||a[0];if(a.length>1)z.kx=a.slice(1);else delete z.kx;});fresh=false;markK();};
@@ -8561,7 +8570,7 @@ el.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>{const k=b.dataset.mk;
 el.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{const p=b.dataset.mp;mvpRowSet(x=>{if(x.p===p)delete x.p;else x.p=p;});});
 el.querySelectorAll('[data-mntr]').forEach(b=>b.onclick=()=>{const v=b.dataset.mntr,o2=openMove(),cur=(o2&&o2.en.tr)||'car';try{b.blur();}catch(e){}mvpRowSet(x=>{if(v===cur)delete x.ntr;else x.ntr=v;});});
 el.querySelectorAll('[data-mpk]').forEach(b=>b.onclick=()=>{const pk=b.dataset.mpk,q=((state.plans||{})[todayStr()]||{})[pk];mvpRowSet(x=>{const a=Array.isArray(x.pk)?x.pk.slice():[];const i=a.indexOf(pk);if(i>=0)a.splice(i,1);else{a.push(pk);if(!x.p&&q&&q.pl)x.p=q.pl;}if(a.length)x.pk=a;else delete x.pk;});});
-const pin=B('mvpPin');if(pin){pin.onchange=()=>mvpPinFlush(pin);pin.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();pin.blur();}};
+const pin=B('mvpPin');if(pin){pin.onchange=()=>mvpPinFlush(pin);pin.onkeydown=ev=>{if(imeKey(ev))return;if(ev.key==='Enter'){ev.preventDefault();pin.blur();}};
 let y0=null;const keepY=()=>{try{y0=$('scr').scrollTop;}catch(e){}};pin.addEventListener('touchstart',keepY,{passive:true});pin.addEventListener('mousedown',keepY);
 pin.addEventListener('focus',()=>{const bx=el.querySelector('.box');if(bx){bx.classList.add('typing');bx.scrollTop=0;}if(y0!=null){const sc=$('scr'),y=y0;const back=()=>{try{if(sc&&Math.abs(sc.scrollTop-y)>1)sc.scrollTop=y;}catch(e){}};back();requestAnimationFrame(back);setTimeout(back,120);setTimeout(()=>{back();y0=null;},300);}});
 pin.addEventListener('blur',()=>setTimeout(()=>{const a=document.activeElement;if(a&&el.contains(a)&&a.matches&&a.matches('input,textarea'))return;const bx=el.querySelector('.box');if(!bx||!bx.classList.contains('typing'))return;bx.classList.remove('typing');mvpShowPl(bx);mvpFit(el);},350));}}
@@ -13865,7 +13874,7 @@ return CL_BLANK;
 const CL_EMAIL='hibiki-email',CL_AUTO='hibiki-autologin',CL_PWDAY='hibiki-pwday';
 const clGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}};
 const clSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));}catch(e){}};
-const CL_APPVER="c50.49";
+const CL_APPVER="c50.50";
 function clDailyDue(){return cloudLoggedIn()&&clGet(CL_AUTO,'0')!=='1'&&clGet(CL_PWDAY,'')!==todayStr();}
 function clDailyReminder(strip){
 if(!strip||!CL.ready)return;
