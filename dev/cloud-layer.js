@@ -527,7 +527,7 @@ async function clPullStep(ep,sig,ms){
   if(changed){CL.pendingChanged=false;
     CL.quietSave=true;
     try{saveLocal(clDirtyCount()===0);}catch(e){clNote('save','端末保存で例外：'+e.message);}finally{CL.quietSave=false;}
-    try{(typeof renderSoon==='function'?renderSoon:render)();}catch(e){clNote('render','描画で例外：'+e.message);}   /* c28.8：入力中は描き直しを待つ */
+    clRenderPulled();
   }else{try{renderSync();}catch(e){}}
   clPersistSoon();
   if(!CL.firstPull&&CL.shadowOk){CL.firstPull=true;try{afterCloudReady();}catch(e){clNote('ready','起動後の修復で例外：'+e.message);}}
@@ -535,6 +535,12 @@ async function clPullStep(ep,sig,ms){
 }
 
 /* 受信の途中で失敗した時：state に合流済みの行があれば、描画と端末保存だけ先にやる（受信位置は進んでいる＝取り直しに来ない） */
+function clRenderPulled(){
+  try{
+    (typeof renderSoon==='function'?renderSoon:render)();
+    if(typeof pageMode!=='undefined'&&pageMode==='srch'&&SRQ.view==='res'&&$('srRes'))renderSearchPage();
+  }catch(e){clNote('render','描画で例外：'+e.message);}
+}
 function clPullFlush(){
   if(!CL.pendingChanged)return;
   CL.pendingChanged=false;
@@ -542,7 +548,7 @@ function clPullFlush(){
   try{clRecomputeDirty(false);}catch(e){}
   CL.quietSave=true;
   try{saveLocal(clDirtyCount()===0);}catch(e){clNote('save','端末保存で例外：'+e.message);}finally{CL.quietSave=false;}
-  try{(typeof renderSoon==='function'?renderSoon:render)();}catch(e){clNote('render','描画で例外：'+e.message);}   /* c28.8：入力中は描き直しを待つ */
+  clRenderPulled();
   clNote('pull','受信の途中で失敗。合流済みの分は画面と端末に保存した');
 }
 /* 前回の離脱時の keepalive が届いていたかを、起動後の最初の受信で確かめて記録に残す（iPhone 実機で効いているかの実測） */

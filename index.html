@@ -2640,7 +2640,7 @@ scroll-behavior: auto;
 }
 </style>
 <link rel="stylesheet" href="./todo-flow.css?v=c50.39">
-<script src="./dev/todo-carry.js?v=c50.42"></script><script src="./dev/home-place.js?v=c50.48"></script>
+<script src="./dev/todo-carry.js?v=c50.42"></script><script src="./dev/diary-search.js?v=c50.52"></script><script src="./dev/home-place.js?v=c50.48"></script>
 <script src="./dev/todo-single.js?v=c50.43"></script>
 <script src="./dev/night-goal.js?v=c50.49"></script>
 
@@ -5124,7 +5124,7 @@ row('grey','#c3c8d4','⚪ クラウド未接続','claude.aiにログインして
 '<button class="savebtn" id="syncNow">☁ いまクラウドに保存（画面が読み直される）</button>'+
 '<button class="bkbtn" id="rescueNow">🛟 過去バージョンから救出を再実行</button>'+
 (typeof clSyncDiagHtml==='function'?clSyncDiagHtml():'')+
-'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.51）：'+
+'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.52）：'+
 '版庫 '+(function(){try{return state.vprobe?((state.vprobe.ok?'OK':'NG')+'('+state.vprobe.note+')'):'未検証';}catch(e){return '?';}})()+'<br>'+
 '起動 '+esc(BOOTLOG)+'<br>'+
 '保存エラー '+esc(PUBERR||'なし')+(permFail?'〔自動送信停止中。☁で再開／容量超過なら写真整理が必要〕':'')+(VERSFAIL?'〔版台帳の記録失敗〕':'')+'<br>'+
@@ -8985,12 +8985,10 @@ return '<div class="nx-line" id="nextLine"><button class="nx-b" id="nxOpen">▶ 
 let SRQ={q:'',per:'all',d1:'',d2:'',tp:0,t1:'',t2:'',tb:[],ty:[],pf:[],pl:[],ks:[],ai:[],ap:[],md:0,ph:0,sort:'new',lim:60};
 const SR_TB=[['am','🌅','朝',300,660],['day','☀️','昼',660,1020],['eve','🌆','夜',1020,1380],['ngt','🌙','深夜',1380,1740]];
 const SR_TY=[['stay','📍','場所'],['move','🚗','移動'],['incar','🚙','車内'],['booknote','📖','手帳のひと言']];
-function srNorm(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));}
 function srRange(){const t=todayStr();if(SRQ.per==='today')return [t,t];if(SRQ.per==='7')return [addDays(t,-6),t];if(SRQ.per==='30')return [addDays(t,-29),t];if(SRQ.per==='year')return [t.slice(0,4)+'-01-01',t];if(SRQ.per==='pick')return [SRQ.d1||'0000-00-00',SRQ.d2||'9999-99-99'];return ['0000-00-00','9999-99-99'];}
 function srKinds(en){const o=[];if(en.k)o.push(en.k);(en.acts||[]).forEach(a=>{if(!a)return;if(a.k)o.push(a.k);(a.kx||[]).forEach(x=>o.push(x));});return o;}
-function srRecText(en){const z=[en.p,en.rt,en.t];{const q=en.k&&kindOf(en.k);if(q)z.push(q.lb);}if(en.pf){const p=PREFS[en.pf-1];if(p)z.push(p[1]);}return srNorm(z.filter(Boolean).join(' '));}
+function srRecText(en){const z=[en.p,en.rt,en.t].concat(Array.isArray(en.rtc)?en.rtc:[]);{const q=en.k&&kindOf(en.k);if(q)z.push(q.lb);}if(en.pf){const p=PREFS[en.pf-1];if(p)z.push(p[1]);}return srNorm(z.filter(Boolean).join(' '));}
 function srRowText(a){const z=[a.t,a.c,a.dx,a.bz,a.p];[a.k].concat(a.kx||[]).forEach(k=>{const q=k&&kindOf(k);if(q)z.push(q.lb);});(a.ai||[]).forEach(id=>{const q=aiTool(id);if(q)z.push(q.lb);});(a.ap||[]).forEach(id=>{const q=aipOf(id);if(q)z.push(q.lb);});return srNorm(z.filter(Boolean).join(' '));}
-function srPlaceMatches(value,p){return value===p||(typeof value==='string'&&value.includes('→')&&value.split('→').some(stop=>stop.trim()===p));}
 function srRowMin(a,en){if(a.s&&a.e)return durMin(a.s,a.e,a.e<a.s?1:0);if(Number(a.m)>0)return Number(a.m);return (en.s&&en.e&&!en.noT)?durMin(en.s,en.e,en.ed):0;}
 
 function srRun(){const [d1,d2]=srRange(),toks=srNorm(SRQ.q).split(/\s+/).filter(Boolean),out=[];
@@ -8998,15 +8996,15 @@ const srEntries=bnSearchEntries();for(const d in srEntries){if(d<d1||d>d2)contin
 if(SRQ.tb.length){if(en.noT||!en.s)continue;const m=hmMin(en.s),mm=m<300?m+1440:m;if(!SRQ.tb.some(id=>{const b=SR_TB.find(x=>x[0]===id);return mm>=b[3]&&mm<b[4];}))continue;}
 if(SRQ.tp&&SRQ.t1&&SRQ.t2){if(en.noT||!en.s)continue;const a=hmMin(en.s);let b=en.e?hmMin(en.e)+1440*(en.ed||0):a+1;if(b<=a)b+=1440;let x=hmMin(SRQ.t1),y=hmMin(SRQ.t2);if(y<=x)y+=1440;
 if(!([0,1440,-1440].some(o=>a+o<y&&b+o>x)))continue;}
-if(SRQ.ty.length){const ty=en.brNoteId?'booknote':en.mv?'move':en.k==='incar'?'incar':'stay';if(SRQ.ty.indexOf(ty)<0)continue;}
+if(SRQ.ty.length){if(!srTypeMatches(en,SRQ.ty))continue;}
 if(SRQ.pf.length&&!(SRQ.pf.indexOf(Number(en.pf))>=0||SRQ.pf.indexOf(Number(en.pf0))>=0))continue;
-if(SRQ.pl.length&&!SRQ.pl.some(p=>srPlaceMatches(en.p,p)||String(en.rt||'').indexOf(p)>=0||(en.acts||[]).some(a=>a&&srPlaceMatches(a.p,p))))continue;
+if(SRQ.pl.length&&!SRQ.pl.some(p=>srPlaceMatches(en.p,p)||srPlaceMatches(en.rt,p)||String(en.rt||'').includes(p)||(en.acts||[]).some(a=>a&&srPlaceMatches(a.p,p))))continue;
 if(SRQ.ks.length){const ks=srKinds(en);if(!SRQ.ks.some(x=>ks.indexOf(x)>=0))continue;}
 if(SRQ.ai.length&&!(en.acts||[]).some(a=>a&&(Array.isArray(a.ai)?a.ai:((AI_KINDS[a.k]||(a.kx||[]).some(k=>AI_KINDS[k]))?aiGuess(a.t+' '+(a.c||'')):[])).some(x=>SRQ.ai.indexOf(x)>=0))&&!((en.ai||[]).some(x=>SRQ.ai.indexOf(x)>=0)))continue;
 if(SRQ.ap.length&&!(en.acts||[]).some(a=>a&&(a.ap||[]).some(x=>SRQ.ap.indexOf(x)>=0)))continue;
 if(SRQ.md&&!(en.md||(en.acts||[]).some(a=>a&&a.md)))continue;
 if(SRQ.ph&&!((en.ph&&en.ph.length)||(en.acts||[]).some(a=>a&&a.ph&&a.ph.length)))continue;
-let hitRows=null;if(toks.length){const rt=srRecText(en);if(!toks.every(t=>rt.indexOf(t)>=0)){const rows=(en.acts||[]).filter(Boolean).filter(a=>{const x=rt+' '+srRowText(a);return toks.every(t=>x.indexOf(t)>=0);});if(!rows.length)continue;hitRows=rows;}}
+let hitRows=null;if(toks.length){const rt=srRecText(en),places=srPlaceForms(en.p).concat(srPlaceForms(en.rt));if(!srTextMatch(toks,rt,places)){const rows=(en.acts||[]).filter(Boolean).filter(a=>{const x=rt+' '+srRowText(a);return srTextMatch(toks,x,places.concat(srPlaceForms(a.p)));});if(!rows.length)continue;hitRows=rows;}}
 const dm=en.brNoteId?0:hitRows?hitRows.reduce((s,a)=>s+srRowMin(a,en),0):((en.s&&en.e&&!en.noT)?durMin(en.s,en.e,en.ed):0);out.push({d,k,en,dm});}}
 const key=x=>x.d+' '+(x.en.s||'');out.sort(SRQ.sort==='old'?(a,b)=>key(a)<key(b)?-1:1:SRQ.sort==='long'?(a,b)=>b.dm-a.dm||(key(a)<key(b)?1:-1):(a,b)=>key(a)<key(b)?1:-1);return out;}
 function srCard(x){if(x.en.brNoteId){const n=(state.rlog||{})[x.en.brNoteId];return n?bnCard(Object.assign({id:x.en.brNoteId},n),true):'';}const en=x.en,dt=parseD(x.d),wd='日月火水木金土'[dt.getDay()],ks=srKinds(en).filter((v,i,a)=>a.indexOf(v)===i&&v!=='incar'&&!(en.p&&!en.mv&&v===en.k&&REC_KH[v])).slice(0,6);
@@ -9066,7 +9064,7 @@ const body=p.querySelector('.page-body'),toRes=()=>{SRQ.view='res';SRQ.lim=60;re
 if(opt.go==='res'&&!RES){toRes();return;}if(opt.go==='top')body.scrollTop=0;else body.scrollTop=keepY;
 const re=(go)=>{SRQ.lim=60;renderSearchPage({go:go||null});};
 $('pgBk').onclick=closePage;{const c=$('srClr');if(c)c.onclick=()=>{SRQ={q:'',per:'all',d1:'',d2:'',tp:0,t1:'',t2:'',tb:[],ty:[],pf:[],pl:[],ks:[],ai:[],ap:[],md:0,ph:0,sort:SRQ.sort,lim:60,op:SRQ.op};renderSearchPage({go:'top'});body.scrollTop=0;};}
-if($('srQ')){const q=$('srQ');let tm=null;q.oninput=()=>{{const x=$('srQx');if(x)x.style.display=q.value?'':'none';}clearTimeout(tm);tm=setTimeout(()=>{SRQ.q=q.value;SRQ.lim=60;const g=$('srGo');if(g)g.textContent='🔍 検索する（'+srRun().length+'件）';},450);};
+if($('srQ')){const q=$('srQ');let tm=null;q.oninput=()=>{{const x=$('srQx');if(x)x.style.display=q.value?'':'none';}clearTimeout(tm);SRQ.q=q.value;tm=setTimeout(()=>{if(!q.isConnected)return;SRQ.lim=60;const g=$('srGo');if(g)g.textContent='🔍 検索する（'+srRun().length+'件）';},450);};
 q.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing&&ev.keyCode!==229){ev.preventDefault();clearTimeout(tm);SRQ.q=q.value;SRQ.lim=60;try{q.blur();}catch(e){}renderSearchPage({go:'res'});}};
 q.onfocus=()=>{const a=$('app');if(a)a.classList.add('srty');body.scrollTop=0;};q.onblur=()=>{setTimeout(()=>{const a=$('app');if(a&&document.activeElement!==$('srQ'))a.classList.remove('srty');},250);};
 if(opt.focus){try{q.focus();const L=q.value.length;q.setSelectionRange(L,L);}catch(e){}}}
@@ -13622,13 +13620,19 @@ clRecomputeDirty(fullDone);
 if(changed){CL.pendingChanged=false;
 CL.quietSave=true;
 try{saveLocal(clDirtyCount()===0);}catch(e){clNote('save','端末保存で例外：'+e.message);}finally{CL.quietSave=false;}
-try{(typeof renderSoon==='function'?renderSoon:render)();}catch(e){clNote('render','描画で例外：'+e.message);}
+clRenderPulled();
 }else{try{renderSync();}catch(e){}}
 clPersistSoon();
 if(!CL.firstPull&&CL.shadowOk){CL.firstPull=true;try{afterCloudReady();}catch(e){clNote('ready','起動後の修復で例外：'+e.message);}}
 return {got,fullDone};
 }
 
+function clRenderPulled(){
+try{
+(typeof renderSoon==='function'?renderSoon:render)();
+if(typeof pageMode!=='undefined'&&pageMode==='srch'&&SRQ.view==='res'&&$('srRes'))renderSearchPage();
+}catch(e){clNote('render','描画で例外：'+e.message);}
+}
 function clPullFlush(){
 if(!CL.pendingChanged)return;
 CL.pendingChanged=false;
@@ -13636,7 +13640,7 @@ try{cfgApply();}catch(e){}
 try{clRecomputeDirty(false);}catch(e){}
 CL.quietSave=true;
 try{saveLocal(clDirtyCount()===0);}catch(e){clNote('save','端末保存で例外：'+e.message);}finally{CL.quietSave=false;}
-try{(typeof renderSoon==='function'?renderSoon:render)();}catch(e){clNote('render','描画で例外：'+e.message);}
+clRenderPulled();
 clNote('pull','受信の途中で失敗。合流済みの分は画面と端末に保存した');
 }
 function clKaVerify(){
@@ -13882,7 +13886,7 @@ return CL_BLANK;
 const CL_EMAIL='hibiki-email',CL_AUTO='hibiki-autologin',CL_PWDAY='hibiki-pwday';
 const clGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}};
 const clSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));}catch(e){}};
-const CL_APPVER="c50.51";
+const CL_APPVER="c50.52";
 function clDailyDue(){return cloudLoggedIn()&&clGet(CL_AUTO,'0')!=='1'&&clGet(CL_PWDAY,'')!==todayStr();}
 function clDailyReminder(strip){
 if(!strip||!CL.ready)return;

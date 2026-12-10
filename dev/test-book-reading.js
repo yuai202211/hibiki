@@ -11,7 +11,7 @@ $:id=>elements.get(id)||null,document:{hidden:false,addEventListener(){}},setInt
 ntfCfg:()=>({on:{book:enabled?1:0}}),alarmCfg:()=>({wake:'08:00',bed:'01:00'}),ntfAt:(d,t)=>new Clock(d+'T'+t+':00'),hmMin:t=>Number(t.slice(0,2))*60+Number(t.slice(3)),
 openSleep:()=>sleep,quickSleepStart:()=>{sleepCalls++;sleep={};},quickWake:()=>{wakeCalls++;sleep=null;},
 openSub:html=>{ctx.modal=html;for(const id of ['brGateRead','brGateSkip','brReflection','brReviewLater','brReviewForm'])elements.set(id,{});},closeSub:()=>{ctx.modal='';}};
-vm.createContext(ctx);vm.runInContext(src,ctx);const run=s=>vm.runInContext(s,ctx);const advance=m=>clock=new Date(clock.getTime()+m*60000);
+vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(__dirname,'diary-search.js'),'utf8'),ctx);vm.runInContext(src,ctx);const run=s=>vm.runInContext(s,ctx);const advance=m=>clock=new Date(clock.getTime()+m*60000);
 // The launch day starts with bedtime only. No invented completion for morning slots.
 const initialLogs=JSON.parse(JSON.stringify(ctx.state.rlog));clock=new Date('2026-11-27T22:00:00');ctx.ui.date='2026-11-27';
 assert.match(run('brCardHtml()'),/0 \/ 1 回/);assert(!run('brCardHtml()').includes('data-br-start="wake"'));assert(!run('brCardHtml()').includes('data-br-start="before"'));assert.equal(run("brStart('wake')"),false);assert.equal(run("brStart('before')"),false);
