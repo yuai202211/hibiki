@@ -7,7 +7,14 @@ const state={rlog:{},entries:{keep:{t:'existing diary'}},prep:{'2026-11-28':{fp:
 const ctx={Date:Clock,state,fmt,todayStr:()=>fmt(now),addDays:(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return fmt(d);},sleepSessions:()=>({'2026-11-28':[{e:'08:00'}]}),fpCurrent:()=>true,fpRecord:d=>state.prep[d],FP_EDIT:'',pad:n=>String(n).padStart(2,'0'),esc:s=>String(s).replace(/</g,'&lt;'),bnText:x=>x.brNote||'',bnDraftKey:()=>'',localStorage:{removeItem(){}},$:()=>null};
 const source=fs.readFileSync(path.join(__dirname,'book-reading.js'),'utf8');vm.createContext(ctx);vm.runInContext(source.slice(0,source.indexOf('var brSleepBase=')),ctx);const run=s=>vm.runInContext(s,ctx);ctx.brWrite=fn=>fn();
 const prepBefore=JSON.stringify(state.prep),diaryBefore=JSON.stringify(state.entries);
-assert.equal(run('brDiaryHtml()'),'');state.prep['2026-11-28'].dd=[1];
+ctx.fpEnabled=()=>true;
+assert.equal(run('brDiaryHtml()'),'');
+ctx.fpEnabled=()=>false;
+assert(run('brDiaryHtml()').includes('data-br-start="wake"'));
+const existingPrep=state.prep;
+state.prep={};
+assert(run('brDiaryHtml()').includes('data-br-start="wake"'));
+state.prep=existingPrep;
 let card=run('brDiaryHtml()');assert(card.includes('id="brDiaryCard"'));assert.equal((card.match(/class="br-row(?: |")/g)||[]).length,1);assert(card.includes('data-br-start="wake"'));assert(!card.includes('最初の行動の前'));assert(!card.includes('data-br-start="bed"'));
 const at=s=>new Date('2026-11-28T'+s+':00').getTime();
 const session=(slot,s,e,extra={})=>Object.assign({br:1,brDay:'2026-11-28',brSlot:slot,d:'2026-11-28',s,e,brStart:at(s),brEnd:at(e),brDone:0,brReview:1,brNote:'',ts:1},extra);

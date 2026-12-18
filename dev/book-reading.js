@@ -57,7 +57,13 @@ slots.filter(x=>!onlySlot||x[0]===onlySlot).map(([slot,ic,lb])=>{const logs=brLo
 (logs.length?'<button type="button" class="br-history" data-br-history="'+slot+'">履歴・修正</button>':'')+'</div>';}).join('')+'<p class="br-foot">10分読む → 手帳を閉じてひと言 → 読了。<br>ひと言は「手帳」の「ひと言・履歴」に保存します。入力時間は、読む時間に含めません。</p></section>';}
 function brBind(root){const card=root&&root.querySelector('#brCard,#brDiaryCard');if(!card)return;const begin=card.querySelector('[data-br-begin]');if(begin)begin.onclick=brBeginDayAsk;card.querySelectorAll('[data-br-reset]').forEach(b=>b.onclick=()=>brResetAsk(card.dataset.brday,b.dataset.brReset));card.querySelectorAll('[data-br-start]').forEach(b=>b.onclick=()=>brStart(b.dataset.brStart));card.querySelectorAll('[data-br-stop]').forEach(b=>b.onclick=()=>brStop(b.dataset.brStop,true));card.querySelectorAll('[data-br-pause]').forEach(b=>b.onclick=()=>brStop(b.dataset.brPause,false));card.querySelectorAll('[data-br-history]').forEach(b=>b.onclick=()=>brHistory(card.dataset.brday,b.dataset.brHistory));card.querySelectorAll('[data-br-edit]').forEach(b=>b.onclick=()=>brEdit(b.dataset.brEdit));card.querySelectorAll('[data-br-review]').forEach(b=>b.onclick=()=>brReview(b.dataset.brReview));}
 function brNextSlot(d){const active=brActive();if(active&&active.brDay===d)return active.brSlot;return (brSlots(d).find(x=>!brDone(d,x[0]))||[])[0]||'';}
-function brDiaryHtml(){if(!fpCurrent())return '';const d=brDay(),p=fpRecord(d);if(!p||!(p.dd||[])[0]||FP_EDIT)return '';const slot=brNextSlot(d);return slot?brCardHtml(true,slot):'';}
+function brDiaryHtml(){
+  if(!fpCurrent()||FP_EDIT)return '';
+  const d=brDay();
+  if(fpEnabled()&&!(fpRecord(d)?.dd||[])[0])return '';
+  const slot=brNextSlot(d);
+  return slot?brCardHtml(true,slot):'';
+}
 function brRefresh(){const full=$('brCard'),inline=$('brDiaryCard');if(full){full.outerHTML=brCardHtml(true);brBind($('page'));}if(inline){inline.outerHTML=brDiaryHtml();brBind($('pane'));}BR_VIEW=brDay();}
 function brOpen(){if(!$('page'))return;if(!$('page').classList.contains('open')&&$('brDiaryCard')){brRefresh();return;}bnOpen(null,'today');}
 function brTick(){if(document.hidden)return;if(typeof bnRefreshReceived==="function")bnRefreshReceived();const d=brDay();for(const card of [$('brCard'),$('brDiaryCard')]){if(!card)continue;if(card.dataset.brday!==d){if(!fpBusy())brRefresh();return;}

@@ -18,6 +18,20 @@ const ctx={Date:TestDate,state:{entries:{'2026-11-25':{original:{s:'08:00',p:'Ex
 };
 vm.createContext(ctx);vm.runInContext(src,ctx);
 const run=s=>vm.runInContext(s,ctx);
+const paused=ctx.fpEnabled;
+assert.equal(paused(),false);
+for(const hour of ['09','22','23']){
+  clock=new Date('2026-11-25T'+hour+':00:00');
+  assert.equal(run('fpCardHtml()'),'');
+  run('fpOpen();fpTick()');
+  assert.equal(run('FP_EDIT'),'');
+}
+assert.equal(calls,0);
+assert.equal(storage.size,0);
+assert.equal(run("fpCanAsk({to:'test',tr:'car',dep:'09:00',dos:['test']})"),false);
+clock=new Date('2026-11-25T21:00:00');
+// Exercise the retained editing path independently of the temporary pause.
+ctx.fpEnabled=()=>true;
 assert.equal(run('fpDay()'),'2026-11-25');clock=new Date('2026-11-25T22:00:00');assert.equal(run('fpDay()'),'2026-11-26');
 elem('fpError');assert.equal(run("fpSave('2026-11-26')"),false);assert.match(elem('fpError').textContent,/移動手段/);
 const entries=JSON.stringify(ctx.state.entries);
@@ -36,6 +50,9 @@ clock=new Date('2026-11-25T21:00:00');ctx.ntfCfg=()=>({on:{prep:1},t:{prep:'18:0
 const ntf=html.slice(html.indexOf('function ntfPlan(){'),html.indexOf('function ntfRowsOf('));vm.runInContext(ntf,ctx);
 let plan=run('ntfPlan()');assert.equal(plan.filter(x=>x.tag.includes('2026-11-25')).length,0,'confirmed plan cancels both reminders');
 delete ctx.state.prep['2026-11-26'];plan=run('ntfPlan()');const tonight=plan.filter(x=>x.tag.includes('2026-11-25'));assert.equal(tonight.length,2);assert.deepEqual(Array.from(tonight,x=>x.fire_at.getHours()),[22,23]);
+ctx.fpEnabled=paused;
+assert.equal(run('ntfPlan().length'),0,'paused preparation schedules no reminders even when previously enabled');
+ctx.fpEnabled=()=>true;
 ctx.ntfCfg=()=>({on:{prep:0},t:{}});assert.equal(run('ntfPlan().length'),0,'notification opt-out preserved');
 assert(html.includes("'cond','prep','ckin'"),'existing per-day cloud collection preserved');
 assert(html.includes('prep:1'),'merge known collection preserved');
