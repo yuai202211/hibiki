@@ -57,16 +57,30 @@ slots.filter(x=>!onlySlot||x[0]===onlySlot).map(([slot,ic,lb])=>{const logs=brLo
 (logs.length?'<button type="button" class="br-history" data-br-history="'+slot+'">履歴・修正</button>':'')+'</div>';}).join('')+'<p class="br-foot">10分読む → 手帳を閉じてひと言 → 読了。<br>ひと言は「手帳」の「ひと言・履歴」に保存します。入力時間は、読む時間に含めません。</p></section>';}
 function brBind(root){const card=root&&root.querySelector('#brCard,#brDiaryCard');if(!card)return;const begin=card.querySelector('[data-br-begin]');if(begin)begin.onclick=brBeginDayAsk;card.querySelectorAll('[data-br-reset]').forEach(b=>b.onclick=()=>brResetAsk(card.dataset.brday,b.dataset.brReset));card.querySelectorAll('[data-br-start]').forEach(b=>b.onclick=()=>brStart(b.dataset.brStart));card.querySelectorAll('[data-br-stop]').forEach(b=>b.onclick=()=>brStop(b.dataset.brStop,true));card.querySelectorAll('[data-br-pause]').forEach(b=>b.onclick=()=>brStop(b.dataset.brPause,false));card.querySelectorAll('[data-br-history]').forEach(b=>b.onclick=()=>brHistory(card.dataset.brday,b.dataset.brHistory));card.querySelectorAll('[data-br-edit]').forEach(b=>b.onclick=()=>brEdit(b.dataset.brEdit));card.querySelectorAll('[data-br-review]').forEach(b=>b.onclick=()=>brReview(b.dataset.brReview));}
 function brNextSlot(d){const active=brActive();if(active&&active.brDay===d)return active.brSlot;return (brSlots(d).find(x=>!brDone(d,x[0]))||[])[0]||'';}
+function brJump(){return fpCurrent()&&$('brDiaryCard')?'book':'last';}
 function brDiaryHtml(){
   if(!fpCurrent()||FP_EDIT)return '';
   const d=brDay();
   if(fpEnabled()&&!(fpRecord(d)?.dd||[])[0])return '';
   const slot=brNextSlot(d);
-  return slot?brCardHtml(true,slot):'';
+  if(slot)return brCardHtml(true,slot);
+  if(d<bizDay())return '<div id="brDiaryCard" data-brday="'+esc(d)+'"><button class="br-secondary" data-br-begin>📖 熊谷手帳・起床済みなら今日の3回へ</button></div>';
+  return '';
 }
-function brRefresh(){const full=$('brCard'),inline=$('brDiaryCard');if(full){full.outerHTML=brCardHtml(true);brBind($('page'));}if(inline){inline.outerHTML=brDiaryHtml();brBind($('pane'));}BR_VIEW=brDay();}
+function brRefresh(){
+  const full=$('brCard'),inline=$('brDiaryCard'),pane=$('pane');
+  if(full){full.outerHTML=brCardHtml(true);brBind($('page'));}
+  if(pane&&fpCurrent()){
+    if(inline)inline.outerHTML=brDiaryHtml();
+    else pane.insertAdjacentHTML('afterbegin',brDiaryHtml());
+    brBind(pane);
+  }
+  BR_VIEW=brDay();
+}
 function brOpen(){if(!$('page'))return;if(!$('page').classList.contains('open')&&$('brDiaryCard')){brRefresh();return;}bnOpen(null,'today');}
-function brTick(){if(document.hidden)return;if(typeof bnRefreshReceived==="function")bnRefreshReceived();const d=brDay();for(const card of [$('brCard'),$('brDiaryCard')]){if(!card)continue;if(card.dataset.brday!==d){if(!fpBusy())brRefresh();return;}
+function brTick(){if(document.hidden)return;if(typeof bnRefreshReceived==="function")bnRefreshReceived();const d=brDay();
+if(fpCurrent()&&!$('brDiaryCard')&&BR_VIEW!==bizDay()&&!fpBusy()){brRefresh();BR_VIEW=bizDay();}
+for(const card of [$('brCard'),$('brDiaryCard')]){if(!card)continue;if(card.dataset.brday!==d){if(!fpBusy())brRefresh();return;}
 for(const el of card.querySelectorAll('[data-br-clock]'))el.textContent=brClock(brTotal(d,el.dataset.brClock));
 const a=brActive(),hint=card.querySelector('[data-br-hint]');if(a&&hint&&a.brDay===d){const total=brTotal(d,a.brSlot);hint.textContent=total>=BR_LIMIT?'10分経ちました。全部読めたら、手帳を閉じて振り返ろう。':'あと '+brClock(BR_LIMIT-total)+'。ひとつずつ、読み返そう。';const button=card.querySelector('[data-br-stop]');if(button)button.disabled=total<BR_LIMIT;if(total>=BR_LIMIT&&BR_NOTICE!==a.id){BR_NOTICE=a.id;toast('📖 10分経ちました。全部読めたら「読み終えて確認へ」');}}
 }}

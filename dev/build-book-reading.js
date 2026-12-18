@@ -5,6 +5,11 @@ rep("['read','📖','読書','#8b5e3c','S',0,'h']", "['read','📖','読書','#8
 rep("return Array.isArray(L)?L.filter(id=>{const k=kindOf(id);return k&&!k.off;}):[];", "return ['dreambook',...(Array.isArray(L)?L:[])].filter((id,i,a)=>{const k=kindOf(id);return a.indexOf(id)===i&&k&&!k.off;});");
 rep("if(!top.length)return '';", "if(!top.length&&!qFixIds().length)return '';");
 rep('pane.innerHTML=fpCardHtml()+html;','pane.innerHTML=fpCardHtml()+brDiaryHtml()+html;');
+// Only the day-opening jump should prefer the handbook. Explicit record jumps and いま keep their target.
+rep("&&!ui._jump)ui._jump='last';","&&!ui._jump)ui._jump=brJump();");
+rep("ui._jump=ui._jump||'last';diJumpKick();","ui._jump=ui._jump||brJump();diJumpKick();");
+rep("function diJumpRun(){const j=ui._jump;if(!j)return;delete ui._jump;",
+    "function diJumpRun(){const j=ui._jump;if(!j)return;delete ui._jump;if(j==='book'&&brJump()==='book'){$('scr').scrollTop=0;return;}");
 rep('prepBind(pane);fpBind(pane);','prepBind(pane);fpBind(pane);brBind(pane);');
 rep("if(a==='start'){mutate(()=>{state.prep[d]=Object.assign({},state.prep[d],{fpStart:Date.now(),ts:Date.now()});});}","if(a==='start'){brGate('before',()=>{if(d!==todayStr())return;mutate(()=>{state.prep[d]=Object.assign({},state.prep[d],{fpStart:Date.now(),ts:Date.now()});});});}");
 rep("rn:((rn[x.r]&&rn[x.r].n)||'ルーティン')","rn:(x.br?brLabel(x):((rn[x.r]&&rn[x.r].n)||'ルーティン'))");
