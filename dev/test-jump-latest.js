@@ -47,6 +47,11 @@ async function run(engine,name,opts){
  let b=await box();
  assert(b.show&&!b.sheet&&b.inApp,'list: button visible inside the app '+JSON.stringify(b));
  assert.equal(b.text,'🚀最新');assert(b.h>=44,'tap height');assert(b.overBars>=0,'list: clear of the bottom bars '+JSON.stringify(b));
+ const pair=()=>page.evaluate(()=>{const f=document.getElementById('jfBtn'),l=document.getElementById('jlBtn'),fr=f.getBoundingClientRect(),lr=l.getBoundingClientRect(),a=f.parentNode.getBoundingClientRect();
+  return {show:getComputedStyle(f).display!=='none',text:f.textContent,h:Math.round(fr.height),gap:Math.round(lr.top-fr.bottom),sameRight:Math.abs(fr.right-lr.right)<=1,inApp:fr.left>=a.left&&fr.top>=a.top,sheet:f.classList.contains('jl-sheet')};});
+ let f=await pair();
+ assert(f.show&&f.inApp&&!f.sheet,'list: first button visible '+JSON.stringify(f));
+ assert.equal(f.text,'🐣はじめ');assert(f.h>=44&&f.gap>=4&&f.gap<=16&&f.sameRight,'list: first button sits right above the newest button '+JSON.stringify(f));
  await page.evaluate(()=>{$('scr').scrollTop=0;});
  if(shots)await page.screenshot({path:path.join(shots,name+'-1-list-top.png')});
  await page.locator('#jlBtn').click();
@@ -54,7 +59,19 @@ async function run(engine,name,opts){
  const listJump=await page.evaluate(()=>{const a=[...document.querySelectorAll('#pane .hour.filled[data-k]')],el=a.find(x=>x.dataset.k==='e2000'),r=el.getBoundingClientRect(),s=$('scr').getBoundingClientRect();
   return {top:$('scr').scrollTop,bottomIn:Math.round(s.bottom-r.bottom),clearOfButton:Math.round(document.getElementById('jlBtn').getBoundingClientRect().top-r.bottom),date:ui.date===todayStr()};});
  assert(listJump.top>0&&listJump.bottomIn>=0&&listJump.clearOfButton>=0&&listJump.date,'list: newest record is on screen '+JSON.stringify(listJump));
+ const clearOfFirst=await page.evaluate(()=>{const el=[...document.querySelectorAll('#pane .hour.filled[data-k]')].find(x=>x.dataset.k==='e2000');return Math.round(document.getElementById('jfBtn').getBoundingClientRect().top-el.getBoundingClientRect().bottom);});
+ assert(clearOfFirst>=0,'list: newest record is clear of both buttons '+clearOfFirst);
  if(shots)await page.screenshot({path:path.join(shots,name+'-2-list-jumped.png')});
+ // the first button: back to the first record of the day, fully visible
+ const keep=await page.evaluate(()=>JSON.stringify(state.entries[todayStr()]));
+ await page.locator('#jfBtn').click();
+ await page.waitForTimeout(500);
+ const listFirst=await page.evaluate(()=>{const el=[...document.querySelectorAll('#pane .hour.filled[data-k]')].find(x=>x.dataset.k==='e1000'),r=el.getBoundingClientRect(),s=$('scr').getBoundingClientRect();
+  const at=document.elementFromPoint(r.left+r.width/2,r.top+4);
+  return {fromTop:Math.round(r.top-s.top),seen:!!at&&el.contains(at),marked:el.classList.contains('jl-hit'),date:ui.date===todayStr()};});
+ assert(listFirst.fromTop>=0&&listFirst.fromTop<260&&listFirst.seen&&listFirst.marked&&listFirst.date,'list: first record is at the top and not covered '+JSON.stringify(listFirst));
+ assert.equal(await page.evaluate(()=>JSON.stringify(state.entries[todayStr()])),keep,'first button writes nothing');
+ if(shots)await page.screenshot({path:path.join(shots,name+'-2a-list-first.png')});
  // another day returns to today
  await page.evaluate(()=>{ui.date=addDays(todayStr(),-3);render();});
  await page.waitForTimeout(700);
@@ -78,25 +95,34 @@ async function run(engine,name,opts){
  // second press: on to the add-row button, without pressing it
  await page.locator('#jlBtn').click();
  await page.waitForTimeout(500);
- const second=await page.evaluate(()=>{const add=$('acAdd').getBoundingClientRect(),s=$('sheet').getBoundingClientRect(),btn=document.getElementById('jlBtn').getBoundingClientRect(),f=document.querySelector('#sheet>.sh-btns.main').getBoundingClientRect();
-  const under=[...document.querySelectorAll('#sheet>*:not(.sh-btns):not(#jlPadSheet), #sheet #acChips, #sheet #frAdd2')].filter(x=>x.offsetHeight>0).map(x=>x.getBoundingClientRect()).filter(r=>r.bottom>btn.top&&r.top<btn.bottom&&r.right>btn.left).length;
-  return {rows:document.querySelectorAll('#sheet #acRows .actrow').length,addTop:Math.round(add.top-s.top),clearOfButton:Math.round(btn.top-add.bottom),aboveFoot:Math.round(f.top-add.bottom),under,marked:$('acAdd').classList.contains('jl-hit')};});
+ const second=await page.evaluate(()=>{const add=$('acAdd').getBoundingClientRect(),s=$('sheet').getBoundingClientRect(),btn=document.getElementById('jlBtn').getBoundingClientRect(),up=document.getElementById('jfBtn').getBoundingClientRect(),f=document.querySelector('#sheet>.sh-btns.main').getBoundingClientRect();
+  const under=[...document.querySelectorAll('#sheet>*:not(.sh-btns):not(#jlPadSheet), #sheet #acChips, #sheet #frAdd2')].filter(x=>x.offsetHeight>0).map(x=>x.getBoundingClientRect()).filter(r=>r.bottom>up.top&&r.top<btn.bottom&&r.right>Math.min(btn.left,up.left)).length;
+  return {rows:document.querySelectorAll('#sheet #acRows .actrow').length,addTop:Math.round(add.top-s.top),clearOfButton:Math.round(up.top-add.bottom),aboveFoot:Math.round(f.top-add.bottom),under,marked:$('acAdd').classList.contains('jl-hit')};});
  assert(second.rows===12&&second.addTop>=0&&second.clearOfButton>=0&&second.aboveFoot>0&&second.under===0&&second.marked,'sheet: second press shows the add-row button '+JSON.stringify(second));
  if(shots)await page.screenshot({path:path.join(shots,name+'-4a-sheet-second-press.png')});
+ await page.locator('#jlBtn').click();
+ await page.waitForTimeout(500);
+ f=await pair();
+ assert(f.show&&f.sheet&&f.gap>=4&&f.sameRight,'sheet: first button above the newest button '+JSON.stringify(f));
+ await page.locator('#jfBtn').click();
+ await page.waitForTimeout(500);
+ const sheetFirst=await page.evaluate(()=>{const r=[...document.querySelectorAll('#sheet #acRows .actrow')];return {fromTop:Math.round(r[0].getBoundingClientRect().top-$('sheet').getBoundingClientRect().top),rows:r.length,open:$('ovl').classList.contains('open'),label:r[0].textContent.includes('1組目')};});
+ assert(sheetFirst.fromTop===8&&sheetFirst.rows===12&&sheetFirst.open,'sheet: first button returns to the first group '+JSON.stringify(sheetFirst));
+ if(shots)await page.screenshot({path:path.join(shots,name+'-4c-sheet-first.png')});
  await page.locator('#jlBtn').click();
  await page.waitForTimeout(500);
  const third=await page.evaluate(()=>{const r=[...document.querySelectorAll('#sheet #acRows .actrow')];return Math.round(r[r.length-1].getBoundingClientRect().top-$('sheet').getBoundingClientRect().top);});
  assert.equal(third,8,'sheet: third press returns to the newest group');
  const sheetEnd=await page.evaluate(()=>{const sh=$('sheet');sh.scrollTop=sh.scrollHeight;const p=document.getElementById('jlPadSheet'),prev=p&&p.previousElementSibling;
-  return {pad:!!p,clear:prev?Math.round(document.getElementById('jlBtn').getBoundingClientRect().top-prev.getBoundingClientRect().bottom):null};});
+  return {pad:!!p,clear:prev?Math.round(document.getElementById('jfBtn').getBoundingClientRect().top-prev.getBoundingClientRect().bottom):null};});
  assert(sheetEnd.pad&&sheetEnd.clear>=0,'sheet: nothing stays under the button at the end '+JSON.stringify(sheetEnd));
  if(shots)await page.screenshot({path:path.join(shots,name+'-4b-sheet-end.png')});
  // 3) keyboard up: stay out of the way
  const kb=await page.evaluate(async()=>{const real=window.visualViewport;
   Object.defineProperty(window,'visualViewport',{configurable:true,get:()=>({height:innerHeight-336,offsetTop:0,width:innerWidth,addEventListener(){},removeEventListener(){}})});
-  await new Promise(r=>setTimeout(r,900));const hidden=getComputedStyle(document.getElementById('jlBtn')).display==='none';
+  await new Promise(r=>setTimeout(r,900));const hidden=getComputedStyle(document.getElementById('jlBtn')).display==='none'&&getComputedStyle(document.getElementById('jfBtn')).display==='none';
   delete window.visualViewport;await new Promise(r=>setTimeout(r,900));
-  return {hidden,back:getComputedStyle(document.getElementById('jlBtn')).display!=='none'};});
+  return {hidden,back:getComputedStyle(document.getElementById('jlBtn')).display!=='none'&&getComputedStyle(document.getElementById('jfBtn')).display!=='none'};});
  assert(kb.hidden&&kb.back,'keyboard: hidden while typing, back afterwards '+JSON.stringify(kb));
  // 4) nothing was written by jumping
  const before=await page.evaluate(()=>JSON.stringify(state.entries[todayStr()]));
@@ -105,16 +131,16 @@ async function run(engine,name,opts){
  // 5) a record with one group, and other screens: no button
  await page.evaluate(()=>{closeSheet();});await page.waitForTimeout(500);
  await page.evaluate(()=>{openEntrySheet(todayStr(),{key:'e1003'});});await page.waitForTimeout(900);
- assert(!(await box()).show,'sheet with one group: no button');
+ assert(!(await box()).show&&!(await pair()).show,'sheet with one group: no button');
  await page.evaluate(()=>{closeSheet();});await page.waitForTimeout(500);
  const why=await page.evaluate(()=>({kbfit:$('app').classList.contains('kbfit'),kb:document.body.classList.contains('kb'),ovl:$('ovl').classList.contains('open'),ovl2:$('ovl2').classList.contains('open'),page:$('page').offsetHeight,flash:$('flash').offsetHeight,viewer:$('viewer').offsetHeight,topView,scr:$('scr').offsetHeight,vv:window.visualViewport?innerHeight-window.visualViewport.height:null,active:document.activeElement&&document.activeElement.tagName}));
  assert((await box()).show,'back on the list '+JSON.stringify(why));
  await page.evaluate(()=>{$('navTodo').click();});await page.waitForTimeout(900);
  const other=await box();
  if(shots)await page.screenshot({path:path.join(shots,name+'-5-other-screen.png')});
- assert(!other.show,'other screen: no button '+JSON.stringify(other));
+ assert(!other.show&&!(await pair()).show,'other screen: no button '+JSON.stringify(other));
  assert.deepEqual(errors,[]);
- console.log('PASS',name,JSON.stringify({list:listJump,sheet:sheetJump,second,keyboard:kb}));
+ console.log('PASS',name,JSON.stringify({list:listJump,first:listFirst,sheet:sheetJump,sheetFirst,second,keyboard:kb}));
  }finally{await browser.close();}
 }
 (async()=>{
