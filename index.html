@@ -4198,7 +4198,7 @@ const KIND_BASE=[['ai','🤖','AI','#7a6ef3','A',0,'h'],['aibiz','💡','AIビ�
 ['m_tr','🏦','振込み対応','#4338ca','Y',0,'h'],['m_io','💳','入出金対応','#4f46e5','Y',0,'h'],['m_atm','🏧','ATM対応','#6366f1','Y',1,'h'],['m_tax','🧾','確定申告','#3730a3','Y',0,'h'],['gov','🏢','役所・警察・郵便','#4b5563','Y',1,'b'],['post','📮','郵便物受取','#0f766e','L',0,'b'],['docscan','🖨️','書類スキャン','#0f766e','L',0,'h'],['receipt','🧾','領収書対応','#0f766e','L',0,'h'],
 ['sleep','🌙','睡眠','#475569','S',0,''],['meal','🍚','食事','#f08a24','S',0,''],['mdrec','🕳️','ムダ（自分で付けた）','#e0405a','M',1,''],['mealto','🥡','食事（持ち帰り）','#f08a24','S',0,''],['snack','🍪','おやつ・間食','#f59e0b','S',0,''],['move','🚗','移動','#12a6a0','S',0,''],['exer','🏃','運動','#16a34a','S',0,'b'],['bath','🛁','身支度','#06b6d4','S',0,''],['spa','♨️','風呂・サウナ','#0891b2','S',0,''],['shower','🚿','シャワー','#0ea5e9','S',0,''],['haircut','✂️','髪切り','#a855f7','S',0,''],['beauty','💈','美容（脱毛など）','#db2777','S',0,''],['drive','🚘','ひとりドライブ','#0ea5e9','S',0,''],['laundry','🧺','洗濯','#0ea5e9','S',0,'b'],['laundry_bl','🫧','洗濯（漂白）','#0ea5e9','S',0,'b'],['dryer','🌬️','乾燥','#38bdf8','S',0,'b'],['fold','👕','洗濯たたみ','#0284c7','S',0,'b'],['cleaning','👔','クリーニング','#0369a1','S',0,'b'],['massage','💆','マッサージ','#0d9488','S',0,''],['akasuri','🧖','あかすり','#0891b2','S',0,''],['shop','🛒','買い物','#f59e0b','S',0,''],['fuel','⛽','給油','#d97706','S',0,''],['rest','☕','休憩','#c98a2f','S',0,''],['nap','😴','仮眠','#64748b','S',0,''],['incar','🚙','車内滞在','#0f766e','S',1,''],['spplay','📲','スマホ操作','#d946ef','S',1,''],['wc','🚻','トイレ','#94a3b8','S',0,''],['mailself','📮','郵送物対応（自分）','#0f766e','S',0,''],
 ['bizcall','📞','仕事の連絡','#2f8fcf','C',0,'h'],['famcall','👪','家族との連絡','#f472b6','F',0,''],['errand','🧾','用事の連絡','#64748b','C',1,'h'],['chat','💬','雑談（私用）','#d946ef','S',1,''],['son','👦','息子','#f472b6','F',0,''],['family','🏡','家族の用事','#ec4899','F',0,''],['fam_play','🪆','家族と遊ぶ','#f472b6','F',0,''],
-['work','💼','仕事','#1e3a8a','X',0,'h'],['email_send','📧','メール作成・送信','#2563eb','X',0,'h'],['email_read','📥','受信メール確認','#0f766e','X',0,'h'],['think','🧠','企画・考える','#6b7280','X',0,'h'],['money','🧮','お金・事務','#4338ca','X',0,'h'],['doc','📄','資料確認','#5b7fa6','X',0,'h'],['docmk','📑','資料づくり','#5b7fa6','X',0,'h'],['call','📞','電話・連絡','#2f8fcf','X',1,'h'],['meet','🤝','商談・人と会う','#d9633b','X',0,'h'],
+['work','💼','仕事','#1e3a8a','X',0,'h'],['email_send','📧','メール送信','#2563eb','X',0,'h'],['email_read','📥','メール確認','#0f766e','X',0,'h'],['think','🧠','企画・考える','#6b7280','X',0,'h'],['money','🧮','お金・事務','#4338ca','X',0,'h'],['doc','📄','資料確認','#5b7fa6','X',0,'h'],['docmk','📑','資料づくり','#5b7fa6','X',0,'h'],['call','📞','電話・連絡','#2f8fcf','X',1,'h'],['meet','🤝','商談・人と会う','#d9633b','X',0,'h'],
 ['study','🎓','勉強','#c2410c','X',0,'h'],['read','📖','読書','#8b5e3c','S',0,'h'],['dreambook','📖','夢手帳タイム','#15803d','S',0,'h'],['audio','🔊','音声で学ぶ','#9333ea','X',0,'h'],['vstudy','🎬','動画で学ぶ','#0891b2','X',0,'h'],['write','✍️','書く・発信','#be123c','X',0,'h'],['reflect','📝','振り返り','#15803d','S',0,'h'],['diary','✏️','日記を書く','#15803d','S',0,'h'],
 ['house','🧹','家事','#a3a3a3','X',0,'b'],['play','🪆','遊び','#f97316','S',0,''],['video','📺','動画・SNS','#d946ef','S',1,''],['ytube','▶︎','YouTube視聴','#e02424','S',1,''],['ytbiz','💼','YouTube（ビジネス）','#b91c1c','S',0,'h'],['stay','📍','滞在','#0bc167','X',0,'']];
 function coLb(){try{const v=state&&state._cfg&&state._cfg.entAl;if(v)return String(v).slice(0,20);}catch(e){}return '屋号';}
@@ -5124,7 +5124,7 @@ row('grey','#c3c8d4','⚪ クラウド未接続','claude.aiにログインして
 '<button class="savebtn" id="syncNow">☁ いまクラウドに保存（画面が読み直される）</button>'+
 '<button class="bkbtn" id="rescueNow">🛟 過去バージョンから救出を再実行</button>'+
 (typeof clSyncDiagHtml==='function'?clSyncDiagHtml():'')+
-'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.57）：'+
+'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.58）：'+
 '版庫 '+(function(){try{return state.vprobe?((state.vprobe.ok?'OK':'NG')+'('+state.vprobe.note+')'):'未検証';}catch(e){return '?';}})()+'<br>'+
 '起動 '+esc(BOOTLOG)+'<br>'+
 '保存エラー '+esc(PUBERR||'なし')+(permFail?'〔自動送信停止中。☁で再開／容量超過なら写真整理が必要〕':'')+(VERSFAIL?'〔版台帳の記録失敗〕':'')+'<br>'+
@@ -8813,7 +8813,7 @@ const WK_PPL=[['c_cust','🙋 客対応'],['c_inq','📩 問合せ対応'],['c_b
 const WK_WHY={f:'wy',c:'why',q:'🎯 何のため（いくつでも）',m:1,o:[['hibiki','📱 HIBIKI'],['car','🚗 中古車'],['nb','🚀 新規事業（教材・コンサル）'],['learn','📚 学び'],['etc','📂 その他']],last:1};
 const WK_DID={f:'ap',c:'did',q:'🧠 AIで何をした（いくつでも）',m:1,o:()=>aipList().map(z=>[z.id,z.ic+' '+z.lb]),nx:()=>WK_WHY};
 const WK_USED={f:'ai',c:'used',q:'🤖 使ったAI（いくつでも）',m:1,o:()=>AI_TOOLS.map(z=>[z[0],z[1]]),nx:()=>WK_DID};
-const WK_ROOT={f:'wc',c:'cat',q:'どれ？',o:[['ai','🤖 AI'],['car','🚗 中古車'],['tel','📞 電話'],['nb','🚀 新規事業'],['email_send','📧 メール作成・送信'],['email_read','📥 受信メール確認']],nx:v=>({
+const WK_ROOT={f:'wc',c:'cat',q:'どれ？',o:[['ai','🤖 AI'],['car','🚗 中古車'],['tel','📞 電話'],['nb','🚀 新規事業'],['email_send','📧 メール送信'],['email_read','📥 メール確認']],nx:v=>({
 ai:Object.assign({},WK_TL,{nx:()=>Object.assign({},WK_PL,{nx:()=>WK_USED})}),
 email_send:WK_TL,email_read:WK_TL,
 car:{f:'wc',c:'grp',q:'中古車のどれ？',o:[['mk','📣 集客・案件発掘'],['scr','💻 画面の作業'],['ppl','🙋 人とのやり取り'],['mv','🚘 車を動かす'],['tc','🔧 車を触る'],['proc','🏛️ 手続き・外注']],nx:g=>({
@@ -13907,7 +13907,7 @@ return CL_BLANK;
 const CL_EMAIL='hibiki-email',CL_AUTO='hibiki-autologin',CL_PWDAY='hibiki-pwday';
 const clGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}};
 const clSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));}catch(e){}};
-const CL_APPVER="c50.57";
+const CL_APPVER="c50.58";
 function clDailyDue(){return cloudLoggedIn()&&clGet(CL_AUTO,'0')!=='1'&&clGet(CL_PWDAY,'')!==todayStr();}
 function clDailyReminder(strip){
 if(!strip||!CL.ready)return;
