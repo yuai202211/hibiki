@@ -69,7 +69,19 @@
     place();
     if(mode==='sheet'){
       var r=rows(),last=r[r.length-1],sh=el('sheet');
-      if(last&&sh){sh.scrollTop=Math.max(0,Math.round(sh.scrollTop+last.getBoundingClientRect().top-sh.getBoundingClientRect().top-8));hit(last);}
+      if(last&&sh){
+        var max=Math.max(0,sh.scrollHeight-sh.clientHeight);
+        var want=Math.min(max,Math.max(0,Math.round(sh.scrollTop+last.getBoundingClientRect().top-sh.getBoundingClientRect().top-8)));
+        var add=el('acAdd');
+        if(Math.abs(sh.scrollTop-want)<=2&&shown(add)){
+          // Second press while already on the newest group: move on to the add-row button. It is only shown, never pressed.
+          // The end of the sheet keeps everything clear of this button; step back only if the add-row button left the top.
+          sh.scrollTop=max;
+          var gone=Math.round(sh.getBoundingClientRect().top+8-add.getBoundingClientRect().top);
+          if(gone>0)sh.scrollTop=Math.max(0,sh.scrollTop-gone);
+          hit(add);
+        }else{sh.scrollTop=want;hit(last);}
+      }
     }else if(mode==='list'){
       var n=el('nowJump');if(n)n.click();
       setTimeout(settle,240);setTimeout(settle,520);

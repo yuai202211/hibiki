@@ -75,6 +75,18 @@ async function run(engine,name,opts){
   return {scroll:Math.round($('sheet').scrollTop),fromTop:Math.round(last.top-s.top),aboveFoot:Math.round(f.top-last.top),open:$('ovl').classList.contains('open'),label:r[r.length-1].textContent.includes('12組目')};});
  assert(sheetJump.open&&sheetJump.scroll>0&&sheetJump.fromTop>=0&&sheetJump.aboveFoot>80&&sheetJump.label,'sheet: last group is on screen '+JSON.stringify(sheetJump));
  if(shots)await page.screenshot({path:path.join(shots,name+'-4-sheet-jumped.png')});
+ // second press: on to the add-row button, without pressing it
+ await page.locator('#jlBtn').click();
+ await page.waitForTimeout(500);
+ const second=await page.evaluate(()=>{const add=$('acAdd').getBoundingClientRect(),s=$('sheet').getBoundingClientRect(),btn=document.getElementById('jlBtn').getBoundingClientRect(),f=document.querySelector('#sheet>.sh-btns.main').getBoundingClientRect();
+  const under=[...document.querySelectorAll('#sheet>*:not(.sh-btns):not(#jlPadSheet), #sheet #acChips, #sheet #frAdd2')].filter(x=>x.offsetHeight>0).map(x=>x.getBoundingClientRect()).filter(r=>r.bottom>btn.top&&r.top<btn.bottom&&r.right>btn.left).length;
+  return {rows:document.querySelectorAll('#sheet #acRows .actrow').length,addTop:Math.round(add.top-s.top),clearOfButton:Math.round(btn.top-add.bottom),aboveFoot:Math.round(f.top-add.bottom),under,marked:$('acAdd').classList.contains('jl-hit')};});
+ assert(second.rows===12&&second.addTop>=0&&second.clearOfButton>=0&&second.aboveFoot>0&&second.under===0&&second.marked,'sheet: second press shows the add-row button '+JSON.stringify(second));
+ if(shots)await page.screenshot({path:path.join(shots,name+'-4a-sheet-second-press.png')});
+ await page.locator('#jlBtn').click();
+ await page.waitForTimeout(500);
+ const third=await page.evaluate(()=>{const r=[...document.querySelectorAll('#sheet #acRows .actrow')];return Math.round(r[r.length-1].getBoundingClientRect().top-$('sheet').getBoundingClientRect().top);});
+ assert.equal(third,8,'sheet: third press returns to the newest group');
  const sheetEnd=await page.evaluate(()=>{const sh=$('sheet');sh.scrollTop=sh.scrollHeight;const p=document.getElementById('jlPadSheet'),prev=p&&p.previousElementSibling;
   return {pad:!!p,clear:prev?Math.round(document.getElementById('jlBtn').getBoundingClientRect().top-prev.getBoundingClientRect().bottom):null};});
  assert(sheetEnd.pad&&sheetEnd.clear>=0,'sheet: nothing stays under the button at the end '+JSON.stringify(sheetEnd));
@@ -102,7 +114,7 @@ async function run(engine,name,opts){
  if(shots)await page.screenshot({path:path.join(shots,name+'-5-other-screen.png')});
  assert(!other.show,'other screen: no button '+JSON.stringify(other));
  assert.deepEqual(errors,[]);
- console.log('PASS',name,JSON.stringify({list:listJump,sheet:sheetJump,keyboard:kb}));
+ console.log('PASS',name,JSON.stringify({list:listJump,sheet:sheetJump,second,keyboard:kb}));
  }finally{await browser.close();}
 }
 (async()=>{
