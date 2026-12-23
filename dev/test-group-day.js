@@ -48,7 +48,7 @@ async function run(engine,name,opts){
  // end earlier than start: next day by itself
  await setEnd(1,'00:29');
  a=await look(1);assert(a.v==='1'&&a.text==='翌日'&&/34分/.test(a.d)&&a.sameLine&&a.inside,'end before start becomes next day '+JSON.stringify(a));
- assert(a.inW>=70&&a.dBelow,'time fields keep their width and the length sits on its own line '+JSON.stringify(a));
+ assert(a.inW>=(page.viewportSize().width>=390?104:90)&&a.dBelow,'time fields keep their width and the length sits on its own line '+JSON.stringify(a));
  if(shots){await row(1).evaluate(r=>r.querySelector('.ac-ed').scrollIntoView({block:'center'}));await page.waitForTimeout(200);await page.screenshot({path:path.join(shots,name+'-gd-1-next-day.png')});}
  // it cannot be forced back to the same day
  await row(1).locator('.ac-ed').selectOption('0');await page.waitForTimeout(300);

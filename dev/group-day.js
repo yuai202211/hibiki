@@ -2,7 +2,9 @@
 // The app reads only the row's data-ed mark; this part draws the switch and keeps the mark in step with the times.
 (function(){
   'use strict';
+  // The first time line keeps 56px free for the remove button; the time row sits below that button, so it may use the full width.
   var CSS='.actrow .ac-l2{flex-wrap:wrap}'+
+    '.actrow.unit>.tmline:first-of-type.open .tmw{margin-right:-56px}'+
     '.actrow .ac-l2 .ac-s,.actrow .ac-l2 .ac-e{padding-left:6px!important;padding-right:6px!important;min-width:70px!important}'+
     '.actrow .ac-l2 .ac-d{flex:1 0 100%;text-align:right;margin-left:0}'+
     '.actrow .ac-l2 .ac-d:empty{display:none}'+
