@@ -16,12 +16,19 @@ for(const [id,steps,label] of [
  ['email_send',['email_send','pc','desk'],'メール送信'],
  ['email_read',['email_read','phone','move'],'メール確認'],
  ['c_shitami',['car','scr','cis','c_shitami','pc','desk'],'下見検索'],
- ['c_inspection',['car','proc','c_inspection'],'車検']
+ ['c_inspection',['car','proc','c_inspection'],'車検'],
+ ['mendan',['mendan','face'],'面談'],
+ ['shodan',['shodan','online'],'商談'],
+ ['wtalk',['wtalk','tel'],'仕事の会話'],
+ ['wresearch',['wresearch','paper','desk'],'リサーチ'],
+ ['c_aasite',['car','c_aasite'],'AA会場で下見'],
+ ['c_aabid',['car','c_aabid'],'AA会場でセリ'],
+ ['c_talk',['car','ppl','c_talk','face'],'仕事の会話（中古車）']
 ]){
  ctx.row={};steps.forEach((v,i)=>{ctx.choice=v;run('wkApply(row,wkChain(row).length-1,choice,"test")');});
  assert.equal(ctx.row.k,id);assert.equal(ctx.row.t,label);assert.equal(run('wkDone(row)'),true);
  ctx.row=JSON.parse(JSON.stringify(ctx.row));assert.equal(run('wkKind(row.wc)'),id);assert.equal(run('wkDone(row)'),true);
- assert(run('wkHtml(row,"test",true)').includes(label));
+ assert(run('wkHtml(row,"test",true)').includes(label.replace(/（.*$/,'')),'shown in the work picker: '+id);
  assert.equal(run('kindOf(row.k).muda'),false);
 }
 ctx.row={};run("wkApply(row,0,'email_send','test');wkApply(row,1,'pc','test');wkApply(row,2,'desk','test');row.t='Preserve authored comment';wkApply(row,0,'email_read','test')");
@@ -32,6 +39,10 @@ assert.equal(run("wkKind(['car','scr','cis','mkt'])"),'mkt');assert.equal(run("w
 assert.equal(run("WK_HW.o().find(x=>x[0]==='mail')[1]"),'✉️ メール・掲載サイト');
 assert.equal(run("kindOf('c_shaken').lb"),'車検証コピー依頼');
 assert.equal(run("kindOf('c_inspection').g"),'V');
+assert.deepEqual(Array.from(run('wkOpts(WK_ROOT)'),x=>x[0]),['ai','car','tel','nb','email_send','email_read','mendan','shodan','wtalk','wresearch']);
+assert.deepEqual(Array.from(run("wkOpts(WK_ROOT.nx('car'))")).slice(-2).map(x=>x[1]),['🔍 AA会場で下見','🔨 AA会場でセリ']);
+for(const k of ['mendan','shodan','wtalk','wresearch'])assert.equal(run("wkHide({k:'"+k+"'})"),true);
+assert.equal(run("wkKind(['tel','car','c_talk'])"),'c_talk');
 console.log('PASS: independent send/read work types, auction preview search, vehicle inspection, device/place selection, save/reopen serialization, category switching, deselection, comments and existing work flows.');
 
 assert.equal(run("kindOf('dreambook').lb"),'夢手帳タイム');
