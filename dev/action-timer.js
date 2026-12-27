@@ -1,4 +1,4 @@
-/* HIBIKI 行動タイマー（c50.63・1版目＝土台）
+/* HIBIKI 行動タイマー（c50.63＝1版目・土台／c50.64＝2版目・夜の目標時刻）
    - 終わりの時刻が空いている記録（今やっている行動）に、行動ごとの標準時間でタイマーを付ける。
    - 日記の記録そのものは書き換えない（完了・中断・繰り越しの時に、今ある「終わり」の入れ方で終わりの時刻を入れるだけ）。
    - タイマーの控えは今ある箱の入れ物（同期される）に st:'kt' で置く。今ある「本番の箱」の数え方には入らない。
@@ -21,7 +21,8 @@ function hm(ms){var t=new Date(ms);return pad(t.getHours())+':'+pad(t.getMinutes
 function span(ms){ms=Math.max(0,ms);var s=Math.floor(ms/1000),h=Math.floor(s/3600),m=Math.floor((s%3600)/60),c=s%60;return h?(h+'時間'+m+'分'):(m?(m+'分'+pad(c)+'秒'):(c+'秒'));}
 function mins(m){m=Math.max(0,Math.round(m));return m>=60?(Math.floor(m/60)+'時間'+(m%60?(m%60)+'分':'')):(m+'分');}
 function box(){return state.tbox||{};}
-function put(id,p){mutate(function(){state.tbox=state.tbox||{};state.tbox[id]=Object.assign({},state.tbox[id]||{},p,{ts:Date.now()});});}
+function nts(o){return Math.max(Date.now(),(Number(o&&o.ts)||0)+1);}   /* 同じ時刻に2回書いても、後の方が必ず新しくなる */
+function put(id,p){mutate(function(){state.tbox=state.tbox||{};var o=state.tbox[id]||{};state.tbox[id]=Object.assign({},o,p,{ts:nts(o)});});}
 function kindsOf(en){var L=[];var add=function(k){if(k&&!SKIP[k]&&L.indexOf(k)<0)L.push(k);};add(en.k);(en.kx||[]).forEach(add);
   if(Array.isArray(en.acts)){for(var i=en.acts.length-1;i>=0;i--){var a=en.acts[i];if(a&&!a.e&&!a.sk){add(a.k);(a.kx||[]).forEach(add);break;}if(a&&a.e)break;}}
   return L;}
@@ -50,7 +51,7 @@ function keep(L){if(busy())return;var B=box(),ops=[],now=Date.now(),t=todayStr()
     if(en.e){var z=startMs(r.dd,en.e)+((en.ed||en.e<en.s)?86400000:0);ops.push([id,{f:'done',ft:z}]);return;}
     if(kindsOf(en).indexOf(r.k)<0)ops.push([id,{f:'gone',ft:now}]);});
   if(!ops.length)return;
-  mutate(function(){state.tbox=state.tbox||{};ops.forEach(function(o){state.tbox[o[0]]=Object.assign({},state.tbox[o[0]]||{},o[1],{ts:Date.now()});});});}
+  mutate(function(){state.tbox=state.tbox||{};ops.forEach(function(o){var b=state.tbox[o[0]]||{};state.tbox[o[0]]=Object.assign({},b,o[1],{ts:nts(b)});});});}
 
 /* 完了・中断・繰り越し */
 function finish(T,how,date){var last=!list().some(function(o){return o.key===T.key&&o.id!==T.id;}),sn=null,now=Date.now(),td='';
@@ -86,6 +87,18 @@ function css(){if($id('kbxCss'))return;var s=document.createElement('style');s.i
 '.kb-btns button{flex:1 1 auto;min-width:0;min-height:34px;border-radius:10px;background:#f1f3f8;color:#1a1c22;font:inherit;font-size:12px;font-weight:800;padding:5px 4px;white-space:nowrap;border:0}'+
 '.kb-btns button[data-kba="done"]{background:#0bc167;color:#fff}.kb-row.r .kb-btns button[data-kba="ext"]{background:#fee2e2;color:#991b1b}'+
 '.app.kbx-on>.page,.app.kbx-on>.ovl{top:var(--kbxh,0px)}#mgUndo,.app>.toast{margin-top:var(--kbxh,0px)}'+
+'.kb-wm{flex:0 0 auto;font-size:11px;font-weight:800;color:#7c2d12;background:#ffedd5;border-radius:8px;padding:3px 6px;white-space:nowrap}'+
+'.kb-warn{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:5px;padding:5px 7px;border-radius:10px;background:#312e81;color:#fff;font-size:12px;font-weight:800;line-height:1.4}.kb-warn span{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}'+
+'.kb-warn button{flex:0 0 auto;min-height:32px;border:0;border-radius:9px;background:#fde68a;color:#422006;font:inherit;font-size:12.5px;font-weight:800;padding:4px 9px;white-space:nowrap}'+
+'.kb-night{border-left-color:#6366f1;background:#eef2ff;padding:5px 8px}.kb-night.y{border-left-color:#eab308;background:#fefce8}.kb-night.o{border-left-color:#f97316;background:#fff7ed}.kb-night.r{border-left-color:#dc2626;background:#fef2f2}'+
+'.kb-nl{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;font-size:12px;font-weight:800;color:#1a1c22;line-height:1.5}.kb-nl span{min-width:0;overflow-wrap:anywhere}'+
+'.kb-ng{margin-left:auto;flex:0 0 auto;border:0;border-radius:8px;background:#fff;color:#3730a3;font:inherit;font-size:11.5px;font-weight:800;padding:3px 8px;min-height:28px;white-space:nowrap;box-shadow:inset 0 0 0 1px #c7d2fe}'+
+'.kb-nn{font-size:12.5px;font-weight:800;color:#1a1c22;min-width:0;overflow-wrap:anywhere;line-height:1.4}.kb-mini.kb-night{flex-wrap:wrap;gap:2px 10px}.kb-mini.kb-night .kb-op{margin-left:auto}'+
+'.kb-pcq{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}.kb-pcq{flex-wrap:nowrap}.kb-pcq>.kb-nn{flex:1 1 0}.kb-pcq .kb-btns{margin-top:0;flex:0 0 auto}.kb-pcq .kb-btns button{flex:0 0 auto;white-space:nowrap}'+
+'.kb-col{display:flex;flex-direction:column;gap:7px;margin-top:10px}.kb-big{min-height:44px;border:0;border-radius:12px;background:#f1f3f8;color:#1a1c22;font:inherit;font-size:14px;font-weight:800;padding:8px 12px;text-align:left}'+
+'.kb-col textarea{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:8px 10px;border-radius:12px;border:1px solid var(--line);resize:vertical}'+
+'.kb-nrs{margin-top:8px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}.kb-nr{display:flex;align-items:center;gap:8px;padding:7px 10px;border-top:1px solid var(--line);font-size:13px;font-weight:800}.kb-nr span{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}'+
+'.kb-nr input,.kb-nr select{flex:0 0 auto;font:inherit;font-size:16px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:#fff}.kb-nrs .kb-sw{display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;padding:8px 10px;font:inherit;font-size:13px;background:none;border:0;text-align:left}'+
 '.kb-h{font-size:13px;font-weight:800;margin:12px 0 6px;text-align:left}'+
 '.kb-ch{display:flex;flex-wrap:wrap;gap:6px;align-items:center}'+
 '.kb-ch .chip{min-height:36px;padding:6px 14px;font-size:13.5px}.kb-ch .chip.sel{background:#1a1c22;color:#fff}'+
@@ -98,19 +111,31 @@ function css(){if($id('kbxCss'))return;var s=document.createElement('style');s.i
 '.kb-ct{font-size:12px;font-weight:800;color:#5b6475;padding:8px 8px 4px;text-align:left;background:#f6f7fb}';
   document.head.appendChild(s);}
 function host(){var el=$id('kbx');if(el)return el;var app=document.querySelector('.app');if(!app)return null;css();el=document.createElement('div');el.id='kbx';app.insertBefore(el,app.firstChild);
-  el.addEventListener('click',function(ev){var o=ev.target.closest&&ev.target.closest('[data-kbo]');if(o){ev.stopPropagation();OPEN=o.dataset.kb;paint(true);return;}var b=ev.target.closest&&ev.target.closest('[data-kba]');if(!b)return;ev.stopPropagation();var row=b.closest('[data-kb]'),T=list().filter(function(o){return o.id===row.dataset.kb;})[0];if(!T)return paint(true);OPEN=T.id;act(T,b.dataset.kba);});
+  el.addEventListener('click',function(ev){var o=ev.target.closest&&ev.target.closest('[data-kbo]');if(o){ev.stopPropagation();OPEN=o.dataset.kb;paint(true);return;}var z=ev.target.closest&&ev.target.closest('[data-kbz]');if(z){ev.stopPropagation();nightAct(z.dataset.kbz);return;}var b=ev.target.closest&&ev.target.closest('[data-kba]');if(!b)return;ev.stopPropagation();var row=b.closest('[data-kb]'),T=list().filter(function(o){return o.id===row.dataset.kb;})[0];if(!T)return paint(true);OPEN=T.id;act(T,b.dataset.kba);});
   return el;}
-function rowHtml(T,now,open){var ph=phase(T,now),rem=T.z-now,tot=(T.m+T.ext)*60000,pc=Math.max(0,Math.min(100,Math.round((now-T.a)/tot*100)));
+function rowHtml(T,now,open,W){var ph=phase(T,now),rem=T.z-now,tot=(T.m+T.ext)*60000,pc=Math.max(0,Math.min(100,Math.round((now-T.a)/tot*100)));
   var sub='開始 '+hm(T.a)+' → 終了予定 '+hm(T.z)+'・設定 '+mins(T.m)+(T.n?'・延長 '+T.n+'回（＋'+mins(T.ext)+'）':'')+'・経過 <span data-kbe>'+mins(Math.floor((now-T.a)/60000))+'</span>';
   var btn=function(a,t){return '<button type="button" data-kba="'+a+'">'+t+'</button>';};
-  if(!open)return '<button type="button" class="kb-row kb-mini '+ph+'" data-kb="'+esc(T.id)+'" data-kbo="1"><span class="kb-nm">'+esc(nm(T.k))+'</span><span class="kb-cd" data-kbc>'+(rem>0?'残り '+span(rem):'⚠ 超過 '+span(-rem))+'</span><span class="kb-op">▼ 開く</span></button>';
+  if(!open)return '<button type="button" class="kb-row kb-mini '+ph+'" data-kb="'+esc(T.id)+'" data-kbo="1"><span class="kb-nm">'+esc(nm(T.k))+'</span><span class="kb-cd" data-kbc>'+(rem>0?'残り '+span(rem):'⚠ 超過 '+span(-rem))+'</span>'+(W?'<span class="kb-wm">🌙 注意</span>':'')+'<span class="kb-op">▼ 開く</span></button>';
   return '<div class="kb-row '+ph+'" data-kb="'+esc(T.id)+'"><div class="kb-top"><span class="kb-nm">'+esc(nm(T.k))+'</span><span class="kb-cd" data-kbc>'+(rem>0?'残り '+span(rem):'⚠ 超過 '+span(-rem))+'</span></div>'+
     '<div class="kb-bar"><i data-kbw style="width:'+pc+'%"></i></div>'+'<div class="kb-sub">'+sub+'</div>'+
+    (W?'<div class="kb-warn"><span>🌙 '+esc(W.txt)+'</span><button type="button" data-kba="night">🌙 どうする？</button></div>':'')+
     '<div class="kb-btns">'+btn('done','✓ 完了')+btn('ext','＋ 延長')+btn('stop','⏸ 中断')+(ph==='r'?btn('c1','📅 明日へ')+btn('cn','🗓 後日へ'):btn('chg','⏱ 変える'))+'</div></div>';}
 function fit(){var app=document.querySelector('.app'),el=$id('kbx');if(!app||!el)return;var on=el.classList.contains('on');app.classList.toggle('kbx-on',on);document.documentElement.style.setProperty('--kbxh',(on?el.offsetHeight:0)+'px');
-  try{var sc=$id('scr'),st=sc?sc.getBoundingClientRect().top:0;['jfBtn','jlBtn'].forEach(function(i){var b=$id(i);if(!b)return;b.style.visibility='';if(on&&!b.classList.contains('jl-sheet')&&b.offsetParent&&b.getBoundingClientRect().top<st+2)b.style.visibility='hidden';});}catch(e){}}
-function paint(force){var el=host();if(!el)return;var L=list(),now=Date.now(),ex=typing()?'':(L.filter(function(T){return T.id===OPEN;})[0]||L[0]||{}).id,sig=ex+'>'+L.map(function(T){return T.id+phase(T,now)+T.m+'/'+T.ext+'/'+T.n+'/'+T.a;}).join('|');
-  if(force||sig!==SIG){SIG=sig;el.innerHTML=L.map(function(T){return rowHtml(T,now,T.id===ex);}).join('');el.classList.toggle('on',L.length>0);fit();}
+  jumpFix();}
+/* はじめ／最新 の丸いボタン：帯で場所が足りない時は、縦に重ねず横に並べる（見出しに重ねない・消さない） */
+function jumpFix(){try{var el=$id('kbx'),on=!!(el&&el.classList.contains('on')),sc=$id('scr'),jf=$id('jfBtn'),jl=$id('jlBtn');if(!sc||!jf||!jl)return;
+  var set=function(b,k,v){if(b.style[k]!==v)b.style[k]=v;},shown=jf.offsetParent&&jl.offsetParent&&!jf.classList.contains('jl-sheet');
+  if(!on||!shown){if(jf.dataset.kbs){delete jf.dataset.kbs;set(jf,'right','');if(jl.style.bottom)set(jf,'bottom',(parseFloat(jl.style.bottom)+jl.offsetHeight+8)+'px');}set(jf,'visibility','');set(jl,'visibility','');return;}
+  var st=sc.getBoundingClientRect().top,lr=jl.getBoundingClientRect(),side=(lr.top-8-jf.offsetHeight)<st+2,none=lr.top<st+2;
+  if(side){jf.dataset.kbs='1';set(jf,'bottom',jl.style.bottom);set(jf,'right',(12+jl.offsetWidth+8)+'px');}
+  else if(jf.dataset.kbs){delete jf.dataset.kbs;set(jf,'right','');set(jf,'bottom',(parseFloat(jl.style.bottom)+jl.offsetHeight+8)+'px');}
+  set(jf,'visibility',none?'hidden':'');set(jl,'visibility',none?'hidden':'');}catch(e){}}
+function jumpWatch(){try{var jf=$id('jfBtn'),jl=$id('jlBtn');if(!jf||!jl||jf.dataset.kbw||typeof MutationObserver==='undefined')return;jf.dataset.kbw='1';var mo=new MutationObserver(function(){jumpFix();});mo.observe(jf,{attributes:true,attributeFilter:['style']});mo.observe(jl,{attributes:true,attributeFilter:['style']});}catch(e){}}
+function paint(force){var el=host();if(!el)return;var L=list(),now=Date.now(),ty=typing(),N=nightInfo(now),WM={};L.forEach(function(T){var w=warnOf(T,N,now);if(w)WM[T.id]=w;});
+  var nopen=!ty&&OPEN==='night',ex=(ty||nopen)?'':(L.filter(function(T){return T.id===OPEN;})[0]||L.filter(function(T){return WM[T.id];})[0]||L[0]||{}).id,nr=nightRow(N,now,nopen);
+  var sig=ex+'>'+L.map(function(T){return T.id+phase(T,now)+T.m+'/'+T.ext+'/'+T.n+'/'+T.a+(WM[T.id]?'w'+WM[T.id].txt:'');}).join('|')+'#'+nr;
+  if(force||sig!==SIG){SIG=sig;el.innerHTML=L.map(function(T){return rowHtml(T,now,T.id===ex,WM[T.id]);}).join('')+nr;el.classList.toggle('on',L.length>0||!!nr);fit();}
   else L.forEach(function(T){var row=el.querySelector('[data-kb="'+T.id+'"]');if(!row)return;var rem=T.z-now,c=row.querySelector('[data-kbc]'),w=row.querySelector('[data-kbw]'),e=row.querySelector('[data-kbe]');
     if(c)c.textContent=rem>0?'残り '+span(rem):'⚠ 超過 '+span(-rem);if(w)w.style.width=Math.max(0,Math.min(100,Math.round((now-T.a)/((T.m+T.ext)*60000)*100)))+'%';if(e)e.textContent=mins(Math.floor((now-T.a)/60000));});
   return L;}
@@ -162,16 +187,86 @@ function sheetCfg(){var y=0;var draw=function(){var K=[];try{K=kindList().filter
       kindSet(id,{tbm:Number(s.value)||0});draw();};});
     S.querySelectorAll('[data-kbx]').forEach(function(s){s.onchange=function(){y=Lz.scrollTop;kindSet(s.dataset.kbx,{tbx:Number(s.value)||0});draw();};});
     $id('kbNo').onclick=function(){closeSub();paint(true);};};draw();}
-function act(T,a){if(a==='done')finish(T,'done');else if(a==='stop')finish(T,'stop');else if(a==='c1')finish(T,'carry',addDays(todayStr(),1));else if(a==='cn')sheetDay(T);else if(a==='ext')sheetExt(T);else if(a==='chg')sheetCfgOrChg(T);}
+
+/* ===== 2版目：夜の目標時刻（作業終了・就寝・起床）と、こえる時の知らせ =====
+   就寝・起床は今ある「注意の時刻」と同じ物を使う（二重に持たない）。ほかの時刻は state.kbx に置く。 */
+var NDEF={pc:'22:00',wend:'23:30',prep:'00:00',act:'08:00',slp:420};
+var NIGHT_OK={spa:1,shower:1,bath:1,wc:1,sleep:1,nap:1,dreambook:1,diary:1,reflect:1,laundry:1,fold:1};
+var AIK={ai:1,aibiz:1,aiwork:1};
+function ymd(t){return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate());}
+function ncfg(){var s=(state.kbx&&typeof state.kbx==='object')?state.kbx:{},ok=function(v,d){return /^\d\d:\d\d$/.test(String(v||''))?String(v):d;},A={bed:'02:00',wake:'09:00'};try{A=alarmCfg();}catch(e){}
+  return {on:s.off?0:1,pc:ok(s.pc,NDEF.pc),wend:ok(s.wend,NDEF.wend),prep:ok(s.prep,NDEF.prep),bed:A.bed,wake:A.wake,act:ok(s.act,NDEF.act),slp:Math.max(180,Math.min(720,Math.round(Number(s.slp))||NDEF.slp))};}
+/* 夜は0時で切らない：昼12時より前は「前の日の夜」の続きとして数える */
+function nightInfo(now){var C=ncfg();if(!C.on)return null;var d=new Date(now);if(d.getHours()<12)d=new Date(now-86400000);var a=ymd(d);
+  var at=function(v,next){return startMs(a,v)+((next||v<'12:00')?86400000:0);};
+  return {C:C,a:a,pc:at(C.pc),wend:at(C.wend),prep:at(C.prep),bed:at(C.bed),wake:at(C.wake,1),act:at(C.act,1)};}
+function nightRow(N,now,open){if(!N)return '';var sl=null;try{sl=openSleep();}catch(e){}
+  now=Math.floor(now/60000)*60000;
+  if(sl||now<N.wend-180*60000||now>=Math.min(N.wake,N.bed+5*3600000))return '';
+  var C=N.C,ph=now>=N.bed?'r':now>=N.wend?'o':now>=N.wend-30*60000?'y':'g',dm=function(ms){return mins(Math.ceil(Math.abs(ms)/60000));};
+  var r=box()['kn'+N.a],pcq=(now>=N.pc&&now<N.bed&&!(r&&r.pc!=null))?'<div class="kb-row kb-night kb-pcq '+ph+'"><span class="kb-nn">🔌 '+esc(C.pc)+'〜 PCを充電しながら使わない</span><span class="kb-btns"><button type="button" data-kbz="pc1">✓ 守っている</button><button type="button" data-kbz="pc0">✕ 使っている</button></span></div>':'';
+  if(!open)return '<button type="button" class="kb-row kb-mini kb-night '+ph+'" data-kbz="open"><span class="kb-nn">'+esc(now<N.wend?'✋ 作業終了まで '+dm(N.wend-now):'⚠ 作業終了を '+dm(now-N.wend)+' 過ぎた')+'</span><span class="kb-nn">'+esc(now<N.bed?'💤 就寝まで '+dm(N.bed-now):'⚠ 就寝を '+dm(now-N.bed)+' 過ぎた')+'</span><span class="kb-op">▼ 開く</span></button>'+pcq;
+  var p1=now<N.wend?'✋ 作業終了 '+C.wend+' まで '+dm(N.wend-now):'⚠ 作業終了 '+C.wend+' を '+dm(now-N.wend)+' 過ぎた';
+  var p2=now<N.bed?'💤 就寝 '+C.bed+' まで '+dm(N.bed-now):'⚠ 就寝 '+C.bed+' を '+dm(now-N.bed)+' 過ぎた';
+  var can=Math.max(0,Math.floor((N.wake-Math.max(now,N.bed))/60000)),df=can-C.slp;
+  var p3='🌞 起床 '+C.wake+'・'+(now<N.bed?'眠れる ':'今寝ると ')+mins(can)+'（目標 '+mins(C.slp)+(df===0?'ちょうど':(df>0?' ＋':' −')+mins(Math.abs(df)))+'）';
+  return '<div class="kb-row kb-night '+ph+'"><div class="kb-nl"><span>'+esc(p1)+'</span><span>'+esc(p2)+'</span></div><div class="kb-nl"><span>'+esc(p3)+'</span></div><div class="kb-btns"><button type="button" data-kbz="cfg">⚙ 時刻を変える</button><button type="button" data-kbz="close">▲ たたむ</button></div></div>'+pcq;}
+function nightAct(a){if(a==='open'||a==='close'){OPEN=a==='open'?'night':'';return paint(true);}if(a==='cfg')return sheetNight();var N=nightInfo(Date.now());if(!N)return;
+  if(a==='pc1'||a==='pc0'){put('kn'+N.a,{st:'kn',dd:N.a,pc:a==='pc1'?1:0});try{toast(a==='pc1'?'✓ 記録した':'記録した。充電器を抜くか、PCを閉じる');}catch(e){}paint(true);}}
+/* 始めた行動が、作業終了や就寝をこえる時の知らせ（入浴・就寝準備には出さない。1つの記録に1回だけ） */
+function warnOf(T,N,now){if(!N||NIGHT_OK[T.k])return null;var r=T.rec||{};if(r.w)return null;if(T.a>=N.wake||T.z<=N.wend||T.a<N.wend-12*3600000)return null;
+  var C=N.C,txt,lim=0,cut=0;
+  if(T.a<N.wend){lim=N.wend;txt='終了予定 '+hm(T.z)+' は、作業終了 '+C.wend+' を '+mins(Math.ceil((T.z-N.wend)/60000))+' こえる';}
+  else if(T.a>=N.bed){txt='就寝 '+C.bed+' を過ぎてから始めた';}
+  else if(T.z>N.bed){lim=N.bed;txt='終了予定 '+hm(T.z)+' は、就寝 '+C.bed+' を '+mins(Math.ceil((T.z-N.bed)/60000))+' こえる';}
+  else if(AIK[T.k]){txt='作業終了 '+C.wend+' のあとに AI を始めた';}
+  else return null;
+  if(lim&&!T.n){cut=Math.floor((lim-T.a)/300000)*5;if(cut<5||cut>=T.m)cut=0;}
+  return {txt:txt,cut:cut,ai:!!AIK[T.k]};}
+function baseOf(T){return {st:'kt',dd:T.d,rk:T.key,k:T.k,m:T.m,x:(T.rec&&T.rec.x)||[]};}
+function sheetNightAsk(T){var now=Date.now(),W=warnOf(T,nightInfo(now),now);if(!W)return paint(true);var tm=addDays(todayStr(),1);
+  openSub('<div class="sh-time"><span>🌙 どうする？（'+esc(nm(T.k))+'）</span></div><div class="sh-note" style="text-align:left">'+esc(W.txt)+'。押すとすぐ決まる。</div><div class="kb-col">'+
+    (W.cut?'<button type="button" class="kb-big" data-kbq="cut">✂ '+mins(W.cut)+'に短縮（'+hm(T.a+W.cut*60000)+' に終わる）</button>':'')+
+    '<button type="button" class="kb-big" data-kbq="c1">📅 明日へ回す（今の記録はここで終わり）</button>'+
+    (W.ai?'<textarea id="kbMemo" rows="2" placeholder="思いついた事・続きにやる事（下の2つで使う）" aria-label="書き残す事"></textarea><button type="button" class="kb-big" data-kbq="idea">💡 アイデアに保存して終わる</button><button type="button" class="kb-big" data-kbq="todo">📝 明日のToDoに入れて終わる</button>':'')+
+    '<button type="button" class="kb-big" data-kbq="end">⏹ 終了する</button></div>'+
+    '<div class="kb-h">✍ 続ける時は、理由を押す</div><div class="kb-ch">'+chips(WHY,'data-kbw','','')+'</div>'+
+    '<div class="sh-btns" style="margin-top:14px"><button class="delbtn" id="kbNo" style="flex:1">やめる</button></div>',null);
+  var S=$id('sheet2'),cur=function(){return list().filter(function(o){return o.id===T.id;})[0];},memo=function(){var m=$id('kbMemo');return m?String(m.value||'').trim():'';};
+  S.querySelectorAll('[data-kbq]').forEach(function(b){b.onclick=function(){var q=b.dataset.kbq,T2=cur(),tx=memo();if(!T2){closeSub();return paint(true);}
+    if((q==='idea'||q==='todo')&&!tx){try{toast('上の欄に一言書く');}catch(e){}var m=$id('kbMemo');if(m)m.focus();return;}
+    closeSub();
+    if(q==='cut'){put(T2.id,Object.assign(baseOf(T2),{m:W.cut,w:['cut','',Date.now()]}));try{toast('✂ '+mins(W.cut)+'に短縮した');}catch(e){}paint(true);return;}
+    put(T2.id,Object.assign(baseOf(T2),{w:[q,'',Date.now()]}));
+    if(q==='idea'){try{mutate(function(){state.memos=state.memos||{};state.memos['i'+Date.now()+Math.floor(Math.random()*1e3)]={idea:1,at:Date.now(),pl:'',st:0,t:tx,ts:Date.now()};});}catch(e){}}
+    if(q==='todo'){try{tdNew(tx,{sd:tm});}catch(e){}}
+    T2=cur()||T2;if(q==='c1')finish(T2,'carry',tm);else finish(T2,'done');};});
+  S.querySelectorAll('[data-kbw]').forEach(function(b){b.onclick=function(){var T2=cur();closeSub();if(T2){put(T2.id,Object.assign(baseOf(T2),{w:['go',b.dataset.kbw,Date.now()]}));try{toast('理由を記録した（'+b.dataset.kbw+'）');}catch(e){}}paint(true);};});
+  $id('kbNo').onclick=function(){closeSub();};}
+function sheetNight(){var C=ncfg(),row=function(id,ic,lb,v){return '<label class="kb-nr"><span>'+ic+' '+lb+'</span><input type="time" id="'+id+'" lang="ja-JP" value="'+esc(v)+'"></label>';};
+  openSub('<div class="sh-time"><span>🌙 夜の目標時刻</span></div><div class="sh-note" style="text-align:left">作業終了の3時間前から、上の帯に「あと何分」が出る。就寝・起床は「⏰ 注意の時刻」と同じ物（ここで変えると両方変わる）。</div>'+
+    '<div class="kb-nrs">'+iosSw('kbNon',C.on,'<b>🌙 夜の知らせを出す</b>','','kb-sw')+row('kbNpc','🔌','PCを充電しながら使わない',C.pc)+row('kbNwe','✋','新しい作業・AIへの指示を終える',C.wend)+row('kbNpr','🧳','明日の準備を終える',C.prep)+row('kbNbd','💤','就寝',C.bed)+row('kbNwk','🌞','起床',C.wake)+row('kbNac','🚀','活動開始',C.act)+
+    '<label class="kb-nr"><span>😴 目標の睡眠</span><select id="kbNsl" aria-label="目標の睡眠時間">'+[300,330,360,390,420,450,480,510,540].map(function(n){return '<option value="'+n+'"'+(n===C.slp?' selected':'')+'>'+mins(n)+'</option>';}).join('')+(([300,330,360,390,420,450,480,510,540].indexOf(C.slp)<0)?'<option value="'+C.slp+'" selected>'+mins(C.slp)+'</option>':'')+'</select></label></div>'+
+    '<button type="button" class="chip" id="kbNfill" style="margin-top:10px;min-height:36px">📋 就寝 00:30・起床 07:30 を入れる</button>'+
+    '<div class="sh-btns" style="margin-top:12px"><button class="delbtn" id="kbNo" style="flex:1">やめる</button><button class="savebtn" id="kbNok">保存</button></div>',null);
+  var sw=$id('kbNon');sw.onclick=function(){var on=!sw.classList.contains('on');sw.classList.toggle('on',on);sw.setAttribute('aria-checked',on?'true':'false');};
+  $id('kbNfill').onclick=function(){$id('kbNbd').value='00:30';$id('kbNwk').value='07:30';};
+  $id('kbNo').onclick=function(){closeSub();};
+  $id('kbNok').onclick=function(){var ok=function(v,d){return /^\d\d:\d\d$/.test(String(v||''))?String(v):d;},g=function(i){return ($id(i)||{}).value||'';};
+    var nb=ok(g('kbNbd'),C.bed),nw=ok(g('kbNwk'),C.wake),v={pc:ok(g('kbNpc'),C.pc),wend:ok(g('kbNwe'),C.wend),prep:ok(g('kbNpr'),C.prep),act:ok(g('kbNac'),C.act),slp:Number(g('kbNsl'))||C.slp,off:sw.classList.contains('on')?0:1,ts:Date.now()};
+    mutate(function(){v.ts=nts(state.kbx);state.kbx=v;if(nb!==C.bed||nw!==C.wake){var A=alarmCfg();state.alarm=Object.assign({},A,{bed:nb,wake:nw,m21:1,ts:nts(state.alarm)});}});
+    try{alarmCfg();}catch(e){}closeSub();try{toast('🌙 保存した');}catch(e){}paint(true);};}
+
+function act(T,a){if(a==='done')finish(T,'done');else if(a==='stop')finish(T,'stop');else if(a==='c1')finish(T,'carry',addDays(todayStr(),1));else if(a==='cn')sheetDay(T);else if(a==='ext')sheetExt(T);else if(a==='chg')sheetCfgOrChg(T);else if(a==='night')sheetNightAsk(T);}
 function sheetCfgOrChg(T){sheetChg(T);}
 
 /* 設定の画面に入口を1つ */
 function setRow(){try{var p=$id('page');if(!p||!p.classList.contains('open')||typeof pageMode==='undefined'||pageMode!=='set'||(typeof SP_ROOM!=='undefined'&&SP_ROOM))return;var pb=p.querySelector('.page-body');if(!pb||pb.querySelector('#kbSet'))return;
-  var d=document.createElement('div');d.className='sp-list';d.style.marginTop='12px';d.innerHTML='<button type="button" class="sp-row" id="kbSet"><span class="sp-ic">⏱</span><span class="sp-nm">行動ごとの標準時間（タイマー）</span></button>';
-  pb.insertBefore(d,pb.firstChild);d.querySelector('#kbSet').onclick=function(ev){ev.stopPropagation();sheetCfg();};}catch(e){}}
+  var d=document.createElement('div');d.className='sp-list';d.style.marginTop='12px';d.innerHTML='<button type="button" class="sp-row" id="kbSet"><span class="sp-ic">⏱</span><span class="sp-nm">行動ごとの標準時間（タイマー）</span></button><button type="button" class="sp-row" id="kbSetN"><span class="sp-ic">🌙</span><span class="sp-nm">夜の目標時刻（作業終了・就寝・起床）</span></button>';
+  pb.insertBefore(d,pb.firstChild);d.querySelector('#kbSet').onclick=function(ev){ev.stopPropagation();sheetCfg();};d.querySelector('#kbSetN').onclick=function(ev){ev.stopPropagation();sheetNight();};}catch(e){}}
 
-function tick(){try{if(typeof state==='undefined'||!state||!state.entries)return;var L=paint(false)||[];keep(L);alertOf(L);fit();setRow();}catch(e){}}
-window.kbxList=list;window.kbxStd=std;window.kbxPaint=function(){return paint(true);};window.kbxCfg=sheetCfg;window.kbxTick=tick;
+function tick(){try{if(typeof state==='undefined'||!state||!state.entries)return;var L=paint(false)||[];keep(L);alertOf(L);fit();setRow();jumpWatch();}catch(e){}}
+window.kbxNight=nightInfo;window.kbxNightCfg=sheetNight;window.kbxList=list;window.kbxStd=std;window.kbxPaint=function(){return paint(true);};window.kbxCfg=sheetCfg;window.kbxTick=tick;
 var boot=setInterval(function(){if(typeof recOpenOk!=='function'||typeof mutate!=='function'||typeof kindOf!=='function'||typeof openSub!=='function'||!document.querySelector('.app'))return;clearInterval(boot);
   tick();setInterval(tick,1000);document.addEventListener('focusin',function(){setTimeout(function(){paint(false);},0);});document.addEventListener('focusout',function(){setTimeout(function(){paint(false);},60);});document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});window.addEventListener('resize',fit);},200);
 })();

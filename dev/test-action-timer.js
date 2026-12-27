@@ -37,6 +37,7 @@ async function run(engine,name,opts){
   window.AGO=ago;window.PUT=(key,k,n,extra)=>{const a=ago(n);mutate(()=>{state.entries[a.d]=state.entries[a.d]||{};state.entries[a.d][key]=Object.assign({k,s:a.s,p:'テスト',t:'',ph:[],ts:Date.now()},extra||{});});return a.d;};
   window.EN=key=>{for(const d in state.entries)if(state.entries[d][key])return state.entries[d][key];return null;};
   const old=addDays(todayStr(),-5);window.OLD=old;
+  mutate(()=>{state.kbx={off:1,ts:Date.now()};});   // the night line is checked separately with a pinned clock
   mutate(()=>{state.entries[old]={p1:{k:'ai',s:'10:00',e:'12:30',p:'過去',t:'過去の記録',ph:[],ts:1}};});
   PUT('tA','ai',5);PUT('tB','meal',40);PUT('tC','work',3);PUT('tS','sleep',20);PUT('tM','ai',8,{mv:1});PUT('tE','read',50,{e:AGO(10).s});
   return {old:JSON.stringify(state.entries[old]),xp:tbXp()};
@@ -144,9 +145,127 @@ async function run(engine,name,opts){
  console.log('PASS',name);
  }finally{await browser.close();}
 }
+
+// Night targets (stage 2). The clock is pinned so the checks do not depend on when the test runs.
+async function runNight(engine,name,opts){
+ let browser;
+ try{browser=await engine.launch({headless:true});}
+ catch(e){if(engine!==chromium)return console.log('SKIP',name,'(browser build not installed)');browser=await chromium.launch({headless:true,channel:'chrome'});}
+ try{
+ const page=await browser.newPage(Object.assign({locale:'ja-JP',timezoneId:'Asia/Tokyo',serviceWorkers:'block'},opts));
+ page.setDefaultTimeout(8000);
+ const errors=[];page.on('pageerror',e=>errors.push(e.message.slice(0,160)));
+ await page.route('**/*',r=>{
+  const u=new URL(r.request().url());
+  if(u.origin==='https://fixture.invalid'){
+   if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:html});
+   if(stage&&u.pathname==='/dev/action-timer.js')return r.fulfill({path:path.join(stage,'action-timer.js')});
+   if(/^\/(dev\/[a-z-]+\.js|todo-flow\.css)$/.test(u.pathname))return r.fulfill({path:path.join(root,u.pathname)});
+  }
+  if(fonts&&/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return r.continue();
+  return r.abort();
+ });
+ const shot=async n=>{if(shots)await page.screenshot({path:path.join(shots,name+'-at-'+n+'.png')});};
+ let base=0,off=0;
+ const bump=async()=>{off+=1000;await page.clock.setFixedTime(new Date(base+off));};   // each write gets a later clock, as on a real device
+ const at=async iso=>{base=new Date(iso+'+09:00').getTime();off=0;await page.clock.setFixedTime(new Date(base));await page.evaluate(async()=>{kbxTick();await new Promise(r=>setTimeout(r,60));kbxTick();});};
+ const tick=()=>page.evaluate(async()=>{kbxTick();await new Promise(r=>setTimeout(r,60));kbxTick();});
+ const press=async(id,act)=>{const mini=page.locator('#kbx .kb-mini[data-kb="'+id+'"]');if(await mini.count())await mini.click();await page.click('#kbx [data-kb="'+id+'"] [data-kba="'+act+'"]');};
+ const night=()=>page.evaluate(()=>{const r=document.querySelector('#kbx .kb-night:not(.kb-pcq)');if(!r)return null;const mini=r.classList.contains('kb-mini');return {mini,cls:r.className.replace(/kb-row|kb-mini|kb-night/g,'').trim(),tx:[...r.querySelectorAll(mini?'.kb-nn':'.kb-nl span')].map(x=>x.textContent),pc:!!document.querySelector('#kbx .kb-pcq'),h:document.getElementById('kbx').offsetHeight};});
+ const layout=async tag=>{const g=await page.evaluate(()=>{const el=document.getElementById('kbx'),app=document.querySelector('.app').getBoundingClientRect(),bad=[];
+   el.querySelectorAll('.kb-row').forEach(row=>{const rr=row.getBoundingClientRect();if(rr.left<app.left-0.5||rr.right>app.right+0.5)bad.push('row-out');if(row.scrollWidth>row.clientWidth+1)bad.push('row-scroll');
+    row.querySelectorAll('button,.kb-nm,.kb-cd,.kb-sub,.kb-op,.kb-nl span,.kb-nn,.kb-warn span,.kb-wm').forEach(b=>{const r=b.getBoundingClientRect();if(r.left<rr.left-0.5||r.right>rr.right+0.5)bad.push('out:'+b.textContent.slice(0,8));if(b.scrollWidth>b.clientWidth+1)bad.push('clip:'+b.textContent.slice(0,8));});
+    const bs=[...row.querySelectorAll('button')].map(b=>b.getBoundingClientRect());bs.forEach((a,i)=>bs.forEach((b,j)=>{if(i<j&&a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5)bad.push('overlap');}));});
+   return {bad,h:el.offsetHeight,vh:innerHeight,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth};});
+  assert.deepEqual(g.bad,[],tag+' layout');assert.ok(g.sw<=g.cw+1,tag+' no sideways scroll');assert.ok(g.h<=g.vh*0.40+1,tag+' strip height');};
+ await page.clock.setFixedTime(new Date('2026-12-28T15:00:00+09:00'));
+ await page.goto('https://fixture.invalid/',{waitUntil:'domcontentloaded'});
+ await page.waitForFunction(()=>window.testReady&&typeof kbxNight==='function');
+ if(fonts)await page.evaluate(()=>Promise.race([document.fonts.load('800 14px "M PLUS Rounded 1c"','残り時間'),new Promise(r=>setTimeout(r,6000))]));
+ await page.evaluate(()=>{window.PUT=(key,k)=>{const d=todayStr(),s=nowHM();mutate(()=>{state.entries[d]=state.entries[d]||{};state.entries[d][key]={k,s,p:'テスト',t:'',ph:[],ts:Date.now()};});};window.EN=key=>{for(const d in state.entries)if(state.entries[d][key])return state.entries[d][key];return null;};});
+ // daytime: nothing
+ await at('2026-12-28T15:00:00');assert.equal(await night(),null);assert.equal(await page.evaluate(()=>document.getElementById('kbx').classList.contains('on')),false);
+ // evening, three hours before the end of work: the line appears with the times now in use
+ await at('2026-12-28T22:40:00');
+ let s=await night();assert.equal(s.cls,'g');assert.ok(s.mini,'one line by default');assert.deepEqual(s.tx,['✋ 作業終了まで 50分','💤 就寝まで 3時間20分']);assert.equal(s.pc,true);assert.ok(s.h<=120,'the night line stays small: '+s.h);
+ await layout('night');await shot('n1-night');
+ await page.click('#kbx [data-kbz="open"]');
+ s=await night();assert.equal(s.mini,false);assert.deepEqual(s.tx,['✋ 作業終了 23:30 まで 50分','💤 就寝 02:00 まで 3時間20分','🌞 起床 09:00・眠れる 7時間（目標 7時間ちょうど）']);
+ await layout('night-open');await shot('n1b-open');
+ await bump();await page.click('#kbx [data-kbz="pc1"]');
+ s=await night();assert.equal(s.pc,false);assert.deepEqual(await page.evaluate(()=>{const r=state.tbox['kn2026-12-28'];return [r.st,r.pc,tbXp()];}),['kn',1,0]);assert.ok(s.h<=130,'open night row: '+s.h);
+ // the settings: bedtime and wake time are the same ones as the existing alarm times
+ await bump();await page.click('#kbx [data-kbz="cfg"]');await shot('n2-settings');
+ s=await page.evaluate(()=>{const S=document.getElementById('sheet2'),sr=S.getBoundingClientRect(),bad=[];S.querySelectorAll('.kb-nr,.kb-nr input,.kb-nr select,#kbNfill,#kbNon').forEach(x=>{const r=x.getBoundingClientRect();if(r.right>sr.right+0.5||r.left<sr.left-0.5)bad.push(x.id||x.textContent.slice(0,6));});return {bad,v:['kbNpc','kbNwe','kbNpr','kbNbd','kbNwk','kbNac','kbNsl'].map(i=>document.getElementById(i).value),on:document.getElementById('kbNon').getAttribute('aria-checked')};});
+ assert.deepEqual(s,{bad:[],v:['22:00','23:30','00:00','02:00','09:00','08:00','420'],on:'true'});
+ await bump();await page.click('#kbNfill');await bump();await page.click('#kbNok');await tick();
+ s=await page.evaluate(()=>({al:[state.alarm.bed,state.alarm.wake,state.alarm.bath,state.alarm.meal],cfg:[alarmCfg().bed,alarmCfg().wake],k:[state.kbx.wend,state.kbx.pc,state.kbx.slp,state.kbx.off]}));
+ assert.deepEqual(s,{al:['00:30','07:30','22:00','21:00'],cfg:['00:30','07:30'],k:['23:30','22:00',420,0]});
+ s=await night();assert.deepEqual(s.tx.slice(1),['💤 就寝 00:30 まで 1時間50分','🌞 起床 07:30・眠れる 7時間（目標 7時間ちょうど）']);
+ await page.click('#kbx [data-kbz="close"]');s=await night();assert.ok(s.mini);assert.ok(s.h<=68,'folded night line: '+s.h);
+ // starting something that runs past the end of work: one line, one button, then a choice
+ await bump();await page.evaluate(()=>{kindSet('ai',{tbm:60});PUT('nA','ai');PUT('nB','meal');PUT('nC','spa');});await tick();
+ s=await page.evaluate(()=>({ids:kbxList().map(x=>x.id).sort(),open:(document.querySelector('#kbx .kb-row:not(.kb-mini):not(.kb-night)')||{dataset:{}}).dataset.kb,warn:[...document.querySelectorAll('#kbx .kb-warn span')].map(x=>x.textContent),mark:[...document.querySelectorAll('#kbx .kb-mini .kb-wm')].length,small:document.querySelectorAll('#kbx .kb-night.kb-mini').length}));
+ assert.deepEqual(s,{ids:['ktnA_ai','ktnB_meal','ktnC_spa'],open:'ktnA_ai',warn:['🌙 終了予定 23:40 は、作業終了 23:30 を 10分 こえる'],mark:0,small:1});
+ await layout('warn');await shot('n3-warn');
+ await bump();await press('ktnA_ai','night');await shot('n4-ask');
+ s=await page.evaluate(()=>({q:[...document.querySelectorAll('#sheet2 [data-kbq]')].map(b=>b.dataset.kbq+':'+b.textContent.slice(0,12)),memo:!!document.getElementById('kbMemo'),why:document.querySelectorAll('#sheet2 [data-kbw]').length}));
+ assert.deepEqual(s.q.map(x=>x.split(':')[0]),['cut','c1','idea','todo','end']);assert.match(s.q[0],/✂ 50分に短縮/);assert.ok(s.memo);assert.equal(s.why,9);
+ await bump();await page.click('#sheet2 [data-kbq="cut"]');
+ s=await page.evaluate(()=>{const r=state.tbox.ktnA_ai,T=kbxList().find(x=>x.id==='ktnA_ai');return {m:r.m,w:r.w[0],z:new Date(T.z).getHours()+':'+new Date(T.z).getMinutes(),warn:document.querySelectorAll('#kbx .kb-warn').length,std:kbxStd('ai')};});
+ assert.deepEqual(s,{m:50,w:'cut',z:'23:30',warn:0,std:60});
+ // after the end of work: the line turns orange; AI started now is flagged; bath and bedtime things are not
+ await bump();await page.evaluate(()=>{['nA','nB','nC'].forEach(k=>{const e=EN(k);mutate(()=>{e.e=nowHM();e.ts=Date.now();});});});
+ await at('2026-12-28T23:45:00');
+ s=await night();assert.equal(s.cls,'o');assert.deepEqual(s.tx,['⚠ 作業終了を 15分 過ぎた','💤 就寝まで 45分']);
+ await bump();await page.evaluate(()=>{kindSet('aiwork',{tbm:30});PUT('nD','aibiz');PUT('nE','aiwork');PUT('nF','shower');PUT('nG','read');});await tick();
+ s=await page.evaluate(()=>{const N=kbxNight(Date.now());return kbxList().map(T=>T.id).sort().join(',')+' | '+[...document.querySelectorAll('#kbx .kb-warn span')].map(x=>x.textContent).join('/')+' | '+[...document.querySelectorAll('#kbx .kb-mini')].filter(m=>m.querySelector('.kb-wm')).map(m=>m.dataset.kb).sort().join(',');});
+ assert.match(s,/^ktnD_aibiz,ktnE_aiwork,ktnF_shower,ktnG_read \| 🌙 (作業終了 23:30 のあとに AI を始めた|終了予定 00:45 は、就寝 00:30 を 15分 こえる) \| ktn[DE]_ai(biz|work)$/);
+ await layout('late');await shot('n5-late');
+ // AI late at night: save the thought as an idea and stop
+ await bump();await press('ktnE_aiwork','night');
+ assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#sheet2 [data-kbq]')].map(b=>b.dataset.kbq)),['c1','idea','todo','end']);
+ await bump();await page.click('#sheet2 [data-kbq="idea"]');assert.equal(await page.evaluate(()=>document.getElementById('ovl2').classList.contains('open')),true,'an empty note is not saved');
+ await page.fill('#kbMemo','試験のメモ');await bump();await page.click('#sheet2 [data-kbq="idea"]');
+ s=await page.evaluate(()=>({idea:ideasOf().map(x=>x.t),e:!!EN('nE').e,f:state.tbox.ktnE_aiwork.f,w:state.tbox.ktnE_aiwork.w[0]}));assert.deepEqual(s,{idea:['試験のメモ'],e:true,f:'done',w:'idea'});
+ // keep going with a reason: recorded once, and the line goes away
+ await bump();await press('ktnD_aibiz','night');assert.match(await page.evaluate(()=>document.querySelector('#sheet2 [data-kbq="cut"]').textContent),/✂ 45分に短縮（00:30 に終わる）/);
+ await bump();await page.click('#sheet2 [data-kbw="AIの過集中"]');
+ s=await page.evaluate(()=>({w:state.tbox.ktnD_aibiz.w.slice(0,2),open:!EN('nD').e,warn:document.querySelectorAll('#kbx .kb-warn').length,m:state.tbox.ktnD_aibiz.m}));assert.deepEqual(s,{w:['go','AIの過集中'],open:true,warn:0,m:60});
+ // put it on tomorrow's list and stop
+ await bump();await page.evaluate(()=>{PUT('nH','ai');});await tick();await bump();await press('ktnH_ai','night');await page.fill('#kbMemo','続きの試験');await bump();await page.click('#sheet2 [data-kbq="todo"]');
+ s=await page.evaluate(()=>({td:tdAll().filter(x=>x.t==='続きの試験').map(x=>x.sd),e:!!EN('nH').e}));assert.deepEqual(s,{td:['2026-12-29'],e:true});
+ // past bedtime: red, and the sleep you can still get
+ await at('2026-12-29T00:50:00');
+ s=await night();assert.equal(s.cls,'r');
+ await bump();await page.evaluate(()=>{['nD','nF','nG'].forEach(k=>{const e=EN(k);if(e&&!e.e)mutate(()=>{e.e=nowHM();e.ed=1;e.ts=Date.now();});});});await tick();
+ s=await night();assert.deepEqual(s.tx,['⚠ 作業終了を 1時間20分 過ぎた','⚠ 就寝を 20分 過ぎた']);await page.click('#kbx [data-kbz="open"]');
+ s=await night();assert.deepEqual(s.tx,['⚠ 作業終了 23:30 を 1時間20分 過ぎた','⚠ 就寝 00:30 を 20分 過ぎた','🌞 起床 07:30・今寝ると 6時間40分（目標 7時間 −20分）']);assert.equal(s.pc,false);
+ await layout('past');await shot('n6-past');
+ // asleep, or switched off: nothing
+ await bump();await page.evaluate(()=>{PUT('nS','sleep');});await at('2026-12-29T00:52:00');assert.equal(await night(),null);
+ await bump();await page.evaluate(()=>{const e=EN('nS');mutate(()=>{e.del=1;e.ts=Date.now();});});await at('2026-12-29T00:53:00');assert.ok(await night());
+ await bump();await page.click('#kbx [data-kbz="cfg"]');await bump();await page.click('#kbNon');await bump();await page.click('#kbNok');await at('2026-12-29T00:53:00');
+ assert.equal(await night(),null);assert.equal(await page.evaluate(()=>state.kbx.off),1);
+ // the settings page has the second entrance
+ s=await page.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));openSetPage();await W(300);kbxTick();const b=document.getElementById('kbSetN');if(!b)return false;b.click();await W(200);const ok=!!document.getElementById('kbNok');closeSub();closePage();return ok;});
+ assert.equal(s,true);
+ assert.deepEqual(errors,[]);
+ console.log('PASS',name,'night');
+ }finally{await browser.close();}
+}
 (async()=>{
+ const only=process.env.AT_ONLY||'';
+ if(only!=='night'){
  await run(chromium,'pc',{viewport:{width:1280,height:900}});
  await run(chromium,'phone',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  await run(chromium,'narrow-phone',{viewport:{width:360,height:740},isMobile:true,hasTouch:true});
  await run(webkit,'iphone-webkit',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ }
+ if(only!=='day'){
+ await runNight(chromium,'pc',{viewport:{width:1280,height:900}});
+ await runNight(chromium,'phone',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ await runNight(chromium,'narrow-phone',{viewport:{width:360,height:740},isMobile:true,hasTouch:true});
+ await runNight(webkit,'iphone-webkit',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ }
 })().catch(e=>{console.error(e);process.exitCode=1;});
