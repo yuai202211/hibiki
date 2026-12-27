@@ -1,4 +1,4 @@
-/* HIBIKI 行動タイマー（c50.63＝1版目・土台／c50.64＝2版目・夜の目標時刻）
+/* HIBIKI 行動タイマー（c50.63＝1版目・土台／c50.64＝2版目・夜の目標時刻／c50.65＝3版目・数字は dev/timer-stats.js、4版目・知らせと収益活動は dev/timer-link.js）
    - 終わりの時刻が空いている記録（今やっている行動）に、行動ごとの標準時間でタイマーを付ける。
    - 日記の記録そのものは書き換えない（完了・中断・繰り越しの時に、今ある「終わり」の入れ方で終わりの時刻を入れるだけ）。
    - タイマーの控えは今ある箱の入れ物（同期される）に st:'kt' で置く。今ある「本番の箱」の数え方には入らない。
@@ -14,6 +14,7 @@ var SIG='',LAST={},EXTM=15,OPEN='';
 function $id(i){return document.getElementById(i);}
 function kd(id){try{return kindOf(id)||{};}catch(e){return {};}}
 function nm(id){var k=kd(id);return (k.ic||'')+' '+(k.lb||id);}
+function tn(T){return (T&&T.nm)||nm(T.k);}
 function std(id){var o=(state.kinds||{})[id];if(o&&o.tbm!=null)return Math.max(0,Math.round(Number(o.tbm))||0);return DEF[id]||0;}
 function cap(id){var o=(state.kinds||{})[id];return (o&&Number(o.tbx)>0)?Math.round(Number(o.tbx)):0;}
 function startMs(d,s){var p=String(s||'').split(':');var t=new Date(d+'T00:00:00');t.setHours(Number(p[0])||0,Number(p[1])||0,0,0);return t.getTime();}
@@ -38,7 +39,11 @@ function list(){var out=[],t=todayStr(),run=null,B=box();try{run=tbRun();}catch(
     kindsOf(en).forEach(function(k){var id='kt'+key+'_'+k,r=B[id];if(r&&(r.del||r.f))return;
       var m=r?Number(r.m)||0:std(k);if(!m)return;
       var x=(r&&Array.isArray(r.x))?r.x:[],ext=x.reduce(function(s,v){return s+(Number(v[0])||0);},0),a=startMs(d,en.s);
-      out.push({id:id,d:d,key:key,k:k,en:en,rec:r||null,m:m,ext:ext,n:x.length,a:a,z:a+(m+ext)*60000});});});});
+      out.push({id:id,d:d,key:key,k:k,en:en,rec:r||null,m:m,ext:ext,n:x.length,a:a,z:a+(m+ext)*60000});});
+    if(en.plk&&!kindsOf(en).some(function(k){return std(k)>0||B['kt'+key+'_'+k];})){var px=((state.plans||{})[d]||{})[en.plk];
+      if(px&&!px.del){var pid='kt'+key+'_pln',pr=B[pid];if(!(pr&&(pr.del||pr.f))){var pm=pr?Number(pr.m)||0:(Number(px.mm)>0?Math.round(Number(px.mm)):((px.hh&&px.e)?durMin(px.hh,px.e,0):0));
+        if(pm>0&&pm<=720){var xx=(pr&&Array.isArray(pr.x))?pr.x:[],pe=xx.reduce(function(s,v){return s+(Number(v[0])||0);},0),pa=startMs(d,en.s);
+          out.push({id:pid,d:d,key:key,k:'pln',nm:'📅 '+String(px.t||'予定'),en:en,rec:pr||null,m:pm,ext:pe,n:xx.length,a:pa,z:pa+(pm+pe)*60000});}}}}});});
   out.sort(function(p,q){return p.z-q.z;});return out;}
 function phase(T,now){var rem=T.z-now,tot=(T.m+T.ext);if(rem<=0)return 'r';if(rem<=Math.min(5,tot/6)*60000)return 'o';if(rem<=Math.min(10,tot/3)*60000)return 'y';return 'g';}
 
@@ -49,7 +54,7 @@ function keep(L){if(busy())return;var B=box(),ops=[],now=Date.now(),t=todayStr()
     if(!en){if(r.dd!==t&&r.dd!==y)ops.push([id,{f:'gone',ft:now}]);return;}
     if(en.del){ops.push([id,{f:'gone',ft:now}]);return;}
     if(en.e){var z=startMs(r.dd,en.e)+((en.ed||en.e<en.s)?86400000:0);ops.push([id,{f:'done',ft:z}]);return;}
-    if(kindsOf(en).indexOf(r.k)<0)ops.push([id,{f:'gone',ft:now}]);});
+    if(r.k==='pln'?!en.plk:kindsOf(en).indexOf(r.k)<0)ops.push([id,{f:'gone',ft:now}]);});
   if(!ops.length)return;
   mutate(function(){state.tbox=state.tbox||{};ops.forEach(function(o){var b=state.tbox[o[0]]||{};state.tbox[o[0]]=Object.assign({},b,o[1],{ts:nts(b)});});});}
 
@@ -59,10 +64,10 @@ function finish(T,how,date){var last=!list().some(function(o){return o.key===T.k
   if(last){try{sn=ubSnap(T.d,T.key);}catch(e){}}
   put(T.id,{f:how,ft:now});
   if(last){try{quickKindEnd({d:T.d,k:T.key,en:T.en});}catch(e){}}
-  if(how==='carry'&&date){try{td=tdNew(nm(T.k)+' の続き（'+Number(date.slice(5,7))+'/'+Number(date.slice(8,10))+'）',{sd:date});}catch(e){}}
+  if(how==='carry'&&date){try{td=tdNew(tn(T)+' の続き（'+Number(date.slice(5,7))+'/'+Number(date.slice(8,10))+'）',{sd:date});}catch(e){}}
   var lb={done:'完了',stop:'中断',carry:'繰り越し'}[how]||how;
   var back=function(){try{if(sn)ubBack(sn)();put(T.id,{f:null,ft:null});if(td)tdSet(td,{del:1});paint(true);}catch(e){}};
-  try{undoBar('✓ '+nm(T.k)+' '+lb+'（'+mins((now-T.a)/60000)+'）',back);}catch(e){try{toast('✓ '+lb);}catch(_){}}
+  try{undoBar('✓ '+tn(T)+' '+lb+'（'+mins((now-T.a)/60000)+'）',back);}catch(e){try{toast('✓ '+lb);}catch(_){}}
   paint(true);try{if(last&&!busy()&&typeof render==='function')render();}catch(e){}}
 function extend(T,min,why){min=Math.round(Number(min)||0);if(min<=0)return false;var c=cap(T.k);if(c&&T.n>=c){try{toast('延長は '+c+'回まで（設定で変えられる）');}catch(e){}return false;}
   var x=(T.rec&&Array.isArray(T.rec.x))?T.rec.x.slice():[];x.push([min,why,Date.now()]);
@@ -116,8 +121,8 @@ function host(){var el=$id('kbx');if(el)return el;var app=document.querySelector
 function rowHtml(T,now,open,W){var ph=phase(T,now),rem=T.z-now,tot=(T.m+T.ext)*60000,pc=Math.max(0,Math.min(100,Math.round((now-T.a)/tot*100)));
   var sub='開始 '+hm(T.a)+' → 終了予定 '+hm(T.z)+'・設定 '+mins(T.m)+(T.n?'・延長 '+T.n+'回（＋'+mins(T.ext)+'）':'')+'・経過 <span data-kbe>'+mins(Math.floor((now-T.a)/60000))+'</span>';
   var btn=function(a,t){return '<button type="button" data-kba="'+a+'">'+t+'</button>';};
-  if(!open)return '<button type="button" class="kb-row kb-mini '+ph+'" data-kb="'+esc(T.id)+'" data-kbo="1"><span class="kb-nm">'+esc(nm(T.k))+'</span><span class="kb-cd" data-kbc>'+(rem>0?'残り '+span(rem):'⚠ 超過 '+span(-rem))+'</span>'+(W?'<span class="kb-wm">🌙 注意</span>':'')+'<span class="kb-op">▼ 開く</span></button>';
-  return '<div class="kb-row '+ph+'" data-kb="'+esc(T.id)+'"><div class="kb-top"><span class="kb-nm">'+esc(nm(T.k))+'</span><span class="kb-cd" data-kbc>'+(rem>0?'残り '+span(rem):'⚠ 超過 '+span(-rem))+'</span></div>'+
+  if(!open)return '<button type="button" class="kb-row kb-mini '+ph+'" data-kb="'+esc(T.id)+'" data-kbo="1"><span class="kb-nm">'+esc(tn(T))+'</span><span class="kb-cd" data-kbc>'+(rem>0?'残り '+span(rem):'⚠ 超過 '+span(-rem))+'</span>'+(W?'<span class="kb-wm">🌙 注意</span>':'')+'<span class="kb-op">▼ 開く</span></button>';
+  return '<div class="kb-row '+ph+'" data-kb="'+esc(T.id)+'"><div class="kb-top"><span class="kb-nm">'+esc(tn(T))+'</span><span class="kb-cd" data-kbc>'+(rem>0?'残り '+span(rem):'⚠ 超過 '+span(-rem))+'</span></div>'+
     '<div class="kb-bar"><i data-kbw style="width:'+pc+'%"></i></div>'+'<div class="kb-sub">'+sub+'</div>'+
     (W?'<div class="kb-warn"><span>🌙 '+esc(W.txt)+'</span><button type="button" data-kba="night">🌙 どうする？</button></div>':'')+
     '<div class="kb-btns">'+btn('done','✓ 完了')+btn('ext','＋ 延長')+btn('stop','⏸ 中断')+(ph==='r'?btn('c1','📅 明日へ')+btn('cn','🗓 後日へ'):btn('chg','⏱ 変える'))+'</div></div>';}
@@ -134,6 +139,7 @@ function jumpFix(){try{var el=$id('kbx'),on=!!(el&&el.classList.contains('on')),
 function jumpWatch(){try{var jf=$id('jfBtn'),jl=$id('jlBtn');if(!jf||!jl||jf.dataset.kbw||typeof MutationObserver==='undefined')return;jf.dataset.kbw='1';var mo=new MutationObserver(function(){jumpFix();});mo.observe(jf,{attributes:true,attributeFilter:['style']});mo.observe(jl,{attributes:true,attributeFilter:['style']});}catch(e){}}
 function paint(force){var el=host();if(!el)return;var L=list(),now=Date.now(),ty=typing(),N=nightInfo(now),WM={};L.forEach(function(T){var w=warnOf(T,N,now);if(w)WM[T.id]=w;});
   var nopen=!ty&&OPEN==='night',ex=(ty||nopen)?'':(L.filter(function(T){return T.id===OPEN;})[0]||L.filter(function(T){return WM[T.id];})[0]||L[0]||{}).id,nr=nightRow(N,now,nopen);
+  try{if(typeof window.kblRevRow==='function')nr+=window.kblRevRow(now)||'';}catch(e){}
   var sig=ex+'>'+L.map(function(T){return T.id+phase(T,now)+T.m+'/'+T.ext+'/'+T.n+'/'+T.a+(WM[T.id]?'w'+WM[T.id].txt:'');}).join('|')+'#'+nr;
   if(force||sig!==SIG){SIG=sig;el.innerHTML=L.map(function(T){return rowHtml(T,now,T.id===ex,WM[T.id]);}).join('')+nr;el.classList.toggle('on',L.length>0||!!nr);fit();}
   else L.forEach(function(T){var row=el.querySelector('[data-kb="'+T.id+'"]');if(!row)return;var rem=T.z-now,c=row.querySelector('[data-kbc]'),w=row.querySelector('[data-kbw]'),e=row.querySelector('[data-kbe]');
@@ -141,16 +147,18 @@ function paint(force){var el=host();if(!el)return;var L=list(),now=Date.now(),ty
   return L;}
 
 /* 知らせる（開いている間：色・バイブ・通知。運転中は鳴らさない） */
-function alertOf(L){var now=Date.now();L.forEach(function(T){var ph=phase(T,now),over=ph==='r'?Math.floor((now-T.z)/600000):0,k='kt|'+T.id+'|'+T.z+'|'+ph+over;
-  if(LAST[T.id]===k)return;var first=!(T.id in LAST);LAST[T.id]=k;if(first||ph==='g'||driving())return;
-  var ti=ph==='r'?'⏰ '+nm(T.k)+' 予定の時間を過ぎた':'⏳ '+nm(T.k)+' あと'+Math.max(1,Math.ceil((T.z-now)/60000))+'分',bd=ph==='r'?'完了・延長・中断・繰り越しを選ぶ':'終了予定 '+hm(T.z);
+function alertOf(L){var now=Date.now(),nc={off:0,p10:1,p5:1,re:10};try{if(typeof window.kblN==='function')nc=window.kblN();}catch(e){}
+  L.forEach(function(T){var ph=phase(T,now),over=ph==='r'?Math.floor((now-T.z)/(nc.re*60000)):0,k='kt|'+T.id+'|'+T.z+'|'+ph+over;
+  if(LAST[T.id]===k)return;var first=!(T.id in LAST);LAST[T.id]=k;if(first||ph==='g'||driving()||nc.off||(ph==='y'&&!nc.p10)||(ph==='o'&&!nc.p5))return;
+  try{if(typeof window.kblBeep==='function')window.kblBeep(ph);}catch(e){}
+  var ti=ph==='r'?'⏰ '+tn(T)+' 予定の時間を過ぎた':'⏳ '+tn(T)+' あと'+Math.max(1,Math.ceil((T.z-now)/60000))+'分',bd=ph==='r'?'完了・延長・中断・繰り越しを選ぶ':'終了予定 '+hm(T.z);
   try{haptic(ph==='r'?300:120);}catch(e){}
   try{if(typeof depNotified==='function'&&!depNotified()[k]&&depShowNotif(ti,bd,'kt|'+T.id))depNotifMark(k);}catch(e){}});}
 
 /* 延長・変える・後日へ・設定 */
 function chips(L,attr,sel,suf){return L.map(function(v){return '<button type="button" class="chip'+(v===sel?' sel':'')+'" '+attr+'="'+esc(String(v))+'">'+esc(String(v))+(suf||'')+'</button>';}).join('');}
 function sheetExt(T){var m=EXTM,c=cap(T.k);
-  openSub('<div class="sh-time"><span>＋ 延長（'+esc(nm(T.k))+'）</span></div><div class="sh-note">当初の予定 '+mins(T.m)+(T.n?'・延長 '+T.n+'回（＋'+mins(T.ext)+'）':'')+(c?'・上限 '+c+'回':'')+'</div>'+
+  openSub('<div class="sh-time"><span>＋ 延長（'+esc(tn(T))+'）</span></div><div class="sh-note">当初の予定 '+mins(T.m)+(T.n?'・延長 '+T.n+'回（＋'+mins(T.ext)+'）':'')+(c?'・上限 '+c+'回':'')+'</div>'+
     '<div class="kb-h">① 何分のばす？</div><div class="kb-ch" id="kbM">'+chips(EXT,'data-kbm',m,'分')+'<input type="number" class="kb-any" id="kbAny" min="1" inputmode="numeric" placeholder="分" aria-label="延長する分数を入れる"></div>'+
     '<div class="kb-h">② 理由は？（押すと延長する）</div><div class="kb-ch">'+chips(WHY,'data-kbw','','')+'</div>'+
     '<div class="sh-btns" style="margin-top:14px"><button class="delbtn" id="kbNo" style="flex:1">やめる</button></div>',null);
@@ -159,7 +167,7 @@ function sheetExt(T){var m=EXTM,c=cap(T.k);
   S.querySelectorAll('[data-kbw]').forEach(function(b){b.onclick=function(){var T2=list().filter(function(o){return o.id===T.id;})[0];closeSub();if(T2)extend(T2,m,b.dataset.kbw);};});
   $id('kbNo').onclick=function(){closeSub();};}
 function sheetChg(T){
-  openSub('<div class="sh-time"><span>⏱ 今回だけ変える（'+esc(nm(T.k))+'）</span></div><div class="sh-note">今の設定 '+mins(T.m)+'。押すとすぐ変わる（いつもの時間は変わらない）</div>'+
+  openSub('<div class="sh-time"><span>⏱ 今回だけ変える（'+esc(tn(T))+'）</span></div><div class="sh-note">今の設定 '+mins(T.m)+'。押すとすぐ変わる（いつもの時間は変わらない）</div>'+
     '<div class="kb-ch" style="margin-top:10px">'+chips(MINS,'data-kbn',T.m,'分')+'<button type="button" class="chip" data-kbn="0">今回は計らない</button></div>'+
     '<div class="kb-ch" style="margin-top:8px"><input type="number" class="kb-any" id="kbAny2" min="1" inputmode="numeric" placeholder="分" aria-label="分数を入れる"><button type="button" class="chip" id="kbAnyGo">この分数にする</button></div>'+
     '<div class="sh-btns" style="margin-top:14px"><button class="delbtn" id="kbNo" style="flex:1">やめる</button><button class="savebtn" id="kbCfg" style="letter-spacing:0">⚙ いつもの時間を決める</button></div>',null);
@@ -168,17 +176,18 @@ function sheetChg(T){
   $id('kbAnyGo').onclick=function(){var v=Math.round(Number($id('kbAny2').value)||0);if(v>0)go(v);else{try{toast('分数を入れる');}catch(e){}}};
   $id('kbNo').onclick=function(){closeSub();};$id('kbCfg').onclick=function(){closeSub();sheetCfg();};}
 function sheetDay(T){var d1=addDays(todayStr(),2);
-  openSub('<div class="sh-time"><span>🗓 後日へ（'+esc(nm(T.k))+'）</span></div><div class="sh-note">今の記録はここで終わりにして、選んだ日の ToDo に「続き」を入れる</div>'+
+  openSub('<div class="sh-time"><span>🗓 後日へ（'+esc(tn(T))+'）</span></div><div class="sh-note">今の記録はここで終わりにして、選んだ日の ToDo に「続き」を入れる</div>'+
     '<input type="date" id="kbDay" value="'+d1+'" min="'+addDays(todayStr(),1)+'" style="width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);margin-top:10px" aria-label="繰り越す日">'+
     '<div class="sh-btns" style="margin-top:14px"><button class="delbtn" id="kbNo" style="flex:1">やめる</button><button class="savebtn" id="kbDayGo" style="letter-spacing:0">この日に回す</button></div>',null);
   $id('kbNo').onclick=function(){closeSub();};$id('kbDayGo').onclick=function(){var v=$id('kbDay').value;if(!/^\d{4}-\d\d-\d\d$/.test(v))return;var T2=list().filter(function(o){return o.id===T.id;})[0];closeSub();if(T2)finish(T2,'carry',v);};}
+function hintOf(id){try{return typeof window.kbsHint==='function'?window.kbsHint(id):'';}catch(e){return '';}}
 function sheetCfg(){var y=0;var draw=function(){var K=[];try{K=kindList().filter(function(x){return x&&!x.off&&!SKIP[x.id];});}catch(e){}
     var A=K.filter(function(x){return std(x.id)>0;}),Bk=K.filter(function(x){return !(std(x.id)>0);});
     var row=function(x){var v=std(x.id),c=cap(x.id),custom=v>0&&MINS.indexOf(v)<0;
       return '<div class="kb-cr"><b>'+esc((x.ic||'')+' '+(x.lb||x.id))+'</b><label>⏱ 時間<select data-kbs="'+esc(x.id)+'" aria-label="'+esc(x.lb||x.id)+' の標準時間"><option value="0"'+(v?'':' selected')+'>なし</option>'+
         MINS.map(function(n){return '<option value="'+n+'"'+(n===v?' selected':'')+'>'+mins(n)+'</option>';}).join('')+(custom?'<option value="'+v+'" selected>'+mins(v)+'</option>':'')+'<option value="x">自分で入れる</option></select></label>'+
-        (v?'<label>＋ 延長<select data-kbx="'+esc(x.id)+'" aria-label="'+esc(x.lb||x.id)+' の延長の上限"><option value="0"'+(c?'':' selected')+'>何回でも</option>'+CAPS.map(function(n){return '<option value="'+n+'"'+(n===c?' selected':'')+'>'+n+'回まで</option>';}).join('')+'</select></label>':'')+'</div>';};
-    openSub('<div class="sh-time"><span>⏱ 行動ごとの標準時間</span></div><div class="sh-note" style="text-align:left">行動ボタンを押して記録を始めると、この時間でタイマーが動く。「なし」は計らない。変えても、過去の記録は変わらない。</div>'+
+        (v?'<label>＋ 延長<select data-kbx="'+esc(x.id)+'" aria-label="'+esc(x.lb||x.id)+' の延長の上限"><option value="0"'+(c?'':' selected')+'>何回でも</option>'+CAPS.map(function(n){return '<option value="'+n+'"'+(n===c?' selected':'')+'>'+n+'回まで</option>';}).join('')+'</select></label>':'')+hintOf(x.id)+'</div>';};
+    openSub('<div class="sh-time"><span>⏱ 行動ごとの標準時間</span></div><div class="sh-note" style="text-align:left">行動ボタンを押して記録を始めると、この時間でタイマーが動く。「なし」は計らない。変えても、過去の記録は変わらない。📊 を押すと、過去の実績（平均・中央値など）を見て決められる。</div>'+
       '<div class="kb-cfg" id="kbCfgL"><div class="kb-ct">⏱ 時間が入っている行動（'+A.length+'）</div>'+A.map(row).join('')+'<div class="kb-ct">ほかの行動（なし）</div>'+Bk.map(row).join('')+'</div>'+
       '<div class="sh-btns" style="margin-top:12px"><button class="savebtn" id="kbNo">閉じる</button></div>',null);
     var S=$id('sheet2'),Lz=$id('kbCfgL');Lz.scrollTop=y;
@@ -186,6 +195,7 @@ function sheetCfg(){var y=0;var draw=function(){var K=[];try{K=kindList().filter
       if(s.value==='x'){var i=document.createElement('input');i.type='number';i.min='1';i.inputMode='numeric';i.placeholder='分';i.setAttribute('aria-label','分数を入れる');s.parentNode.replaceChild(i,s);i.focus();i.onchange=function(){var v=Math.round(Number(i.value)||0);if(v>0)kindSet(id,{tbm:v});draw();};return;}
       kindSet(id,{tbm:Number(s.value)||0});draw();};});
     S.querySelectorAll('[data-kbx]').forEach(function(s){s.onchange=function(){y=Lz.scrollTop;kindSet(s.dataset.kbx,{tbx:Number(s.value)||0});draw();};});
+    S.querySelectorAll('[data-kbh]').forEach(function(b){b.onclick=function(){try{window.kbsSheet(b.dataset.kbh,'cfg');}catch(e){}};});
     $id('kbNo').onclick=function(){closeSub();paint(true);};};draw();}
 
 /* ===== 2版目：夜の目標時刻（作業終了・就寝・起床）と、こえる時の知らせ =====
@@ -211,7 +221,7 @@ function nightRow(N,now,open){if(!N)return '';var sl=null;try{sl=openSleep();}ca
   var can=Math.max(0,Math.floor((N.wake-Math.max(now,N.bed))/60000)),df=can-C.slp;
   var p3='🌞 起床 '+C.wake+'・'+(now<N.bed?'眠れる ':'今寝ると ')+mins(can)+'（目標 '+mins(C.slp)+(df===0?'ちょうど':(df>0?' ＋':' −')+mins(Math.abs(df)))+'）';
   return '<div class="kb-row kb-night '+ph+'"><div class="kb-nl"><span>'+esc(p1)+'</span><span>'+esc(p2)+'</span></div><div class="kb-nl"><span>'+esc(p3)+'</span></div><div class="kb-btns"><button type="button" data-kbz="cfg">⚙ 時刻を変える</button><button type="button" data-kbz="close">▲ たたむ</button></div></div>'+pcq;}
-function nightAct(a){if(a==='open'||a==='close'){OPEN=a==='open'?'night':'';return paint(true);}if(a==='cfg')return sheetNight();var N=nightInfo(Date.now());if(!N)return;
+function nightAct(a){if(a==='rev'){try{window.kblRev();}catch(e){}return;}if(a==='open'||a==='close'){OPEN=a==='open'?'night':'';return paint(true);}if(a==='cfg')return sheetNight();var N=nightInfo(Date.now());if(!N)return;
   if(a==='pc1'||a==='pc0'){put('kn'+N.a,{st:'kn',dd:N.a,pc:a==='pc1'?1:0});try{toast(a==='pc1'?'✓ 記録した':'記録した。充電器を抜くか、PCを閉じる');}catch(e){}paint(true);}}
 /* 始めた行動が、作業終了や就寝をこえる時の知らせ（入浴・就寝準備には出さない。1つの記録に1回だけ） */
 function warnOf(T,N,now){if(!N||NIGHT_OK[T.k])return null;var r=T.rec||{};if(r.w)return null;if(T.a>=N.wake||T.z<=N.wend||T.a<N.wend-12*3600000)return null;
@@ -225,7 +235,7 @@ function warnOf(T,N,now){if(!N||NIGHT_OK[T.k])return null;var r=T.rec||{};if(r.w
   return {txt:txt,cut:cut,ai:!!AIK[T.k]};}
 function baseOf(T){return {st:'kt',dd:T.d,rk:T.key,k:T.k,m:T.m,x:(T.rec&&T.rec.x)||[]};}
 function sheetNightAsk(T){var now=Date.now(),W=warnOf(T,nightInfo(now),now);if(!W)return paint(true);var tm=addDays(todayStr(),1);
-  openSub('<div class="sh-time"><span>🌙 どうする？（'+esc(nm(T.k))+'）</span></div><div class="sh-note" style="text-align:left">'+esc(W.txt)+'。押すとすぐ決まる。</div><div class="kb-col">'+
+  openSub('<div class="sh-time"><span>🌙 どうする？（'+esc(tn(T))+'）</span></div><div class="sh-note" style="text-align:left">'+esc(W.txt)+'。押すとすぐ決まる。</div><div class="kb-col">'+
     (W.cut?'<button type="button" class="kb-big" data-kbq="cut">✂ '+mins(W.cut)+'に短縮（'+hm(T.a+W.cut*60000)+' に終わる）</button>':'')+
     '<button type="button" class="kb-big" data-kbq="c1">📅 明日へ回す（今の記録はここで終わり）</button>'+
     (W.ai?'<textarea id="kbMemo" rows="2" placeholder="思いついた事・続きにやる事（下の2つで使う）" aria-label="書き残す事"></textarea><button type="button" class="kb-big" data-kbq="idea">💡 アイデアに保存して終わる</button><button type="button" class="kb-big" data-kbq="todo">📝 明日のToDoに入れて終わる</button>':'')+
@@ -254,7 +264,7 @@ function sheetNight(){var C=ncfg(),row=function(id,ic,lb,v){return '<label class
   $id('kbNo').onclick=function(){closeSub();};
   $id('kbNok').onclick=function(){var ok=function(v,d){return /^\d\d:\d\d$/.test(String(v||''))?String(v):d;},g=function(i){return ($id(i)||{}).value||'';};
     var nb=ok(g('kbNbd'),C.bed),nw=ok(g('kbNwk'),C.wake),v={pc:ok(g('kbNpc'),C.pc),wend:ok(g('kbNwe'),C.wend),prep:ok(g('kbNpr'),C.prep),act:ok(g('kbNac'),C.act),slp:Number(g('kbNsl'))||C.slp,off:sw.classList.contains('on')?0:1,ts:Date.now()};
-    mutate(function(){v.ts=nts(state.kbx);state.kbx=v;if(nb!==C.bed||nw!==C.wake){var A=alarmCfg();state.alarm=Object.assign({},A,{bed:nb,wake:nw,m21:1,ts:nts(state.alarm)});}});
+    mutate(function(){v.ts=nts(state.kbx);state.kbx=Object.assign({},(state.kbx&&typeof state.kbx==='object')?state.kbx:{},v);if(nb!==C.bed||nw!==C.wake){var A=alarmCfg();state.alarm=Object.assign({},A,{bed:nb,wake:nw,m21:1,ts:nts(state.alarm)});}});
     try{alarmCfg();}catch(e){}closeSub();try{toast('🌙 保存した');}catch(e){}paint(true);};}
 
 function act(T,a){if(a==='done')finish(T,'done');else if(a==='stop')finish(T,'stop');else if(a==='c1')finish(T,'carry',addDays(todayStr(),1));else if(a==='cn')sheetDay(T);else if(a==='ext')sheetExt(T);else if(a==='chg')sheetCfgOrChg(T);else if(a==='night')sheetNightAsk(T);}
@@ -262,11 +272,16 @@ function sheetCfgOrChg(T){sheetChg(T);}
 
 /* 設定の画面に入口を1つ */
 function setRow(){try{var p=$id('page');if(!p||!p.classList.contains('open')||typeof pageMode==='undefined'||pageMode!=='set'||(typeof SP_ROOM!=='undefined'&&SP_ROOM))return;var pb=p.querySelector('.page-body');if(!pb||pb.querySelector('#kbSet'))return;
-  var d=document.createElement('div');d.className='sp-list';d.style.marginTop='12px';d.innerHTML='<button type="button" class="sp-row" id="kbSet"><span class="sp-ic">⏱</span><span class="sp-nm">行動ごとの標準時間（タイマー）</span></button><button type="button" class="sp-row" id="kbSetN"><span class="sp-ic">🌙</span><span class="sp-nm">夜の目標時刻（作業終了・就寝・起床）</span></button>';
-  pb.insertBefore(d,pb.firstChild);d.querySelector('#kbSet').onclick=function(ev){ev.stopPropagation();sheetCfg();};d.querySelector('#kbSetN').onclick=function(ev){ev.stopPropagation();sheetNight();};}catch(e){}}
+  var d=document.createElement('div');d.className='sp-list';d.style.marginTop='12px';d.innerHTML='<button type="button" class="sp-row" id="kbSet"><span class="sp-ic">⏱</span><span class="sp-nm">行動ごとの標準時間（タイマー）</span></button><button type="button" class="sp-row" id="kbSetN"><span class="sp-ic">🌙</span><span class="sp-nm">夜の目標時刻（作業終了・就寝・起床）</span></button>'+
+    '<button type="button" class="sp-row" id="kbSetB"><span class="sp-ic">🔔</span><span class="sp-nm">タイマーの知らせ（10分前・5分前・音・くり返し）</span></button><button type="button" class="sp-row" id="kbSetR"><span class="sp-ic">💰</span><span class="sp-nm">収益活動（仕事の最初の60分）</span></button>';
+  pb.insertBefore(d,pb.firstChild);d.querySelector('#kbSet').onclick=function(ev){ev.stopPropagation();sheetCfg();};d.querySelector('#kbSetN').onclick=function(ev){ev.stopPropagation();sheetNight();};
+  d.querySelector('#kbSetB').onclick=function(ev){ev.stopPropagation();try{window.kblNtf();}catch(e){}};d.querySelector('#kbSetR').onclick=function(ev){ev.stopPropagation();try{window.kblRev();}catch(e){}};}catch(e){}}
 
 function tick(){try{if(typeof state==='undefined'||!state||!state.entries)return;var L=paint(false)||[];keep(L);alertOf(L);fit();setRow();jumpWatch();}catch(e){}}
 window.kbxNight=nightInfo;window.kbxNightCfg=sheetNight;window.kbxList=list;window.kbxStd=std;window.kbxPaint=function(){return paint(true);};window.kbxCfg=sheetCfg;window.kbxTick=tick;
+var VER='c50.65';
+['timer-stats','timer-link'].forEach(function(f){try{var sp=document.createElement('script');sp.src='./dev/'+f+'.js?v='+VER;document.head.appendChild(sp);}catch(e){}});
 var boot=setInterval(function(){if(typeof recOpenOk!=='function'||typeof mutate!=='function'||typeof kindOf!=='function'||typeof openSub!=='function'||!document.querySelector('.app'))return;clearInterval(boot);
-  tick();setInterval(tick,1000);document.addEventListener('focusin',function(){setTimeout(function(){paint(false);},0);});document.addEventListener('focusout',function(){setTimeout(function(){paint(false);},60);});document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});window.addEventListener('resize',fit);},200);
+  tick();setInterval(tick,1000);try{var pg=$id('page');if(pg&&typeof MutationObserver!=='undefined')new MutationObserver(function(){setRow();}).observe(pg,{childList:true,subtree:true});}catch(e){}   /* 設定の画面が描き直されても、入口がすぐ戻る */
+  document.addEventListener('focusin',function(){setTimeout(function(){paint(false);},0);});document.addEventListener('focusout',function(){setTimeout(function(){paint(false);},60);});document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});window.addEventListener('resize',fit);},200);
 })();

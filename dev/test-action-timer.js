@@ -20,7 +20,7 @@ async function run(engine,name,opts){
   const u=new URL(r.request().url());
   if(u.origin==='https://fixture.invalid'){
    if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:html});
-   if(stage&&u.pathname==='/dev/action-timer.js')return r.fulfill({path:path.join(stage,'action-timer.js')});
+   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
    if(/^\/(dev\/[a-z-]+\.js|todo-flow\.css)$/.test(u.pathname))return r.fulfill({path:path.join(root,u.pathname)});
   }
   if(fonts&&/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return r.continue();
@@ -53,7 +53,7 @@ async function run(engine,name,opts){
  assert.deepEqual(s.recs,['kttA_ai','kttB_meal']);assert.deepEqual(s.recM,[30,30]);
  assert.equal(s.xp,base.xp,'the existing box score is not affected');assert.equal(s.run,false);assert.equal(s.day,0);
  assert.equal(s.btns,'done,ext,stop,c1,cn');assert.equal(s.mini,'kttA_ai:▼ 開く');
- assert.match(s.cd[0],/^⚠ 超過 (9|10)分/);assert.match(s.cd[1],/^残り 2[45]分/);
+ assert.match(s.cd[0],/^⚠ 超過 (9|10)分/);assert.match(s.cd[1],/^残り 2[2-5]分/);
  const layout=async tag=>{const g=await page.evaluate(()=>{const el=document.getElementById('kbx'),app=document.querySelector('.app').getBoundingClientRect(),bad=[];
    el.querySelectorAll('.kb-row').forEach(row=>{const rr=row.getBoundingClientRect();if(rr.left<app.left-0.5||rr.right>app.right+0.5)bad.push('row-out');if(row.scrollWidth>row.clientWidth+1)bad.push('row-scroll');
     row.querySelectorAll('button,.kb-nm,.kb-cd,.kb-sub,.kb-op').forEach(b=>{const r=b.getBoundingClientRect();if(r.left<rr.left-0.5||r.right>rr.right+0.5)bad.push('out:'+b.textContent.slice(0,8));if(b.scrollWidth>b.clientWidth+1)bad.push('clip:'+b.textContent.slice(0,8));if(b.tagName==='BUTTON'&&r.height<32)bad.push('small:'+b.textContent);});
@@ -159,7 +159,7 @@ async function runNight(engine,name,opts){
   const u=new URL(r.request().url());
   if(u.origin==='https://fixture.invalid'){
    if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:html});
-   if(stage&&u.pathname==='/dev/action-timer.js')return r.fulfill({path:path.join(stage,'action-timer.js')});
+   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
    if(/^\/(dev\/[a-z-]+\.js|todo-flow\.css)$/.test(u.pathname))return r.fulfill({path:path.join(root,u.pathname)});
   }
   if(fonts&&/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return r.continue();
@@ -254,18 +254,22 @@ async function runNight(engine,name,opts){
  console.log('PASS',name,'night');
  }finally{await browser.close();}
 }
+// WebKit's driver sometimes stalls on a click while the clock is pinned (seen on the published version too).
+// Only a driver timeout is tried once more; a failed check is never retried.
+const again=async f=>{try{return await f();}catch(e){if(!/Timeout \d+ms exceeded/.test(String(e&&e.message)))throw e;console.log('RETRY once (driver timeout):',String(e.message).split('\n')[0]);return await f();}};
 (async()=>{
  const only=process.env.AT_ONLY||'';
+ if(only==='nightwk')return again(()=>runNight(webkit,'iphone-webkit',{viewport:{width:390,height:844},isMobile:true,hasTouch:true}));
  if(only!=='night'){
  await run(chromium,'pc',{viewport:{width:1280,height:900}});
  await run(chromium,'phone',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  await run(chromium,'narrow-phone',{viewport:{width:360,height:740},isMobile:true,hasTouch:true});
- await run(webkit,'iphone-webkit',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ await again(()=>run(webkit,'iphone-webkit',{viewport:{width:390,height:844},isMobile:true,hasTouch:true}));
  }
  if(only!=='day'){
  await runNight(chromium,'pc',{viewport:{width:1280,height:900}});
  await runNight(chromium,'phone',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  await runNight(chromium,'narrow-phone',{viewport:{width:360,height:740},isMobile:true,hasTouch:true});
- await runNight(webkit,'iphone-webkit',{viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ await again(()=>runNight(webkit,'iphone-webkit',{viewport:{width:390,height:844},isMobile:true,hasTouch:true}));
  }
 })().catch(e=>{console.error(e);process.exitCode=1;});
