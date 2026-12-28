@@ -37,15 +37,12 @@ function sw(id,on,lb,attrs){return iosSw(id,on?1:0,lb,attrs||'','kl-sw');}
 function flip(b){var on=!b.classList.contains('on');b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false');return on;}
 
 /* ---------- 1) 知らせの設定と、閉じていても鳴る予定 ---------- */
-function ncf(){var n=K().n||{};return {off:n.off?1:0,p10:n.p10===0?0:1,p5:n.p5===0?0:1,re:RE.indexOf(Number(n.re))>=0?Number(n.re):10,snd:n.snd===0?0:1};}
+function ncf(){var n=K().n||{};return {off:n.off?1:0,snd:n.snd===0?0:1};}   /* 知らせは予定の時刻に1回だけ（c50.67）。前の版の p10・p5・re は保存されていても使わない */
 function nset(p){save({n:Object.assign({},K().n||{},p)});try{if(typeof ntfReplan==='function')ntfReplan(false);}catch(e){}}
 function rows(now){var C=ncf(),out=[];if(C.off)return out;var drv=false;try{drv=!!((typeof openMove==='function'&&openMove())||(typeof openInCar==='function'&&openInCar()));}catch(e){}
   var L=[];try{L=kbxList();}catch(e){}
   if(!drv)L.forEach(function(T){var n=String(T.nm||nm(T.k)).trim(),z=T.z,tg='kbt|'+T.id+'|'+Math.round(z/60000)+'|',tot=T.m+T.ext;
-    if(C.p10&&tot>10)out.push([tg+'p10',z-600000,'⏳ '+n+' あと10分','終了予定 '+hm(z)]);
-    if(C.p5&&tot>5)out.push([tg+'p5',z-300000,'⏳ '+n+' あと5分','終了予定 '+hm(z)+'。区切りを付ける']);
-    out.push([tg+'end',z,'⏰ '+n+' 予定の時間','完了・延長・中断・繰り越しを選ぶ']);
-    for(var i=1;i<=6;i++)out.push([tg+'o'+i,z+i*C.re*60000,'⏰ '+n+' '+(i*C.re)+'分こえた','開いて、完了・延長・中断・繰り越しを選ぶ']);});
+    out.push([tg+'end',z,'⏰ '+n+' 予定の時間','✓ 完了 か ▶ 次へ を押す']);});
   var N=null,sl=null;try{N=kbxNight(now);}catch(e){}try{sl=openSleep();}catch(e){}
   if(N&&!sl){out.push(['kbn|'+N.a+'|w30',N.wend-1800000,'✋ あと30分で作業終了（'+N.C.wend+'）','新しい作業・AIへの新しい指示はここまで']);out.push(['kbn|'+N.a+'|w0',N.wend,'✋ 作業終了の時刻（'+N.C.wend+'）','続きは明日の自分に渡す']);}
   return out;}
@@ -63,17 +60,15 @@ function beep(ph,force){BEEPS++;try{if((!force&&!ncf().snd)||!AC||AC.state!=='ru
   return true;}catch(e){return false;}}
 function pushOn(){try{return !!(typeof ntfCfg==='function'&&ntfCfg().en);}catch(e){return false;}}
 function sheetNtf(){var C=ncf(),po=pushOn();
-  openSub('<div class="sh-time"><span>🔔 タイマーの知らせ</span></div><div class="sh-note" style="text-align:left">行動タイマーの 10分前・5分前・予定の時間・こえた後に知らせる。運転中は鳴らさない。押すとすぐ変わる。</div>'+
-    '<div class="kl-box">'+sw('klOn',!C.off,'<b>🔔 知らせを出す</b>')+sw('klP10',C.p10,'<span>⏳ 10分前に知らせる</span>')+sw('klP5',C.p5,'<span>⏳ 5分前に知らせる</span>')+
-    '<div class="kl-row"><span>🔁 こえた後のくり返し</span><select id="klRe" aria-label="こえた後に知らせる間隔">'+RE.map(function(n){return '<option value="'+n+'"'+(n===C.re?' selected':'')+'>'+n+'分ごと</option>';}).join('')+'</select></div>'+
+  openSub('<div class="sh-time"><span>🔔 時間の知らせ</span></div><div class="sh-note" style="text-align:left">タイマーの予定の時間に、1回だけ知らせる。運転中は鳴らさない。押すとすぐ変わる。</div>'+
+    '<div class="kl-box">'+sw('klOn',!C.off,'<b>🔔 知らせを出す</b>')+
     sw('klSnd',C.snd,'<span>🔊 音を鳴らす（開いている時）</span>')+'</div>'+
     '<button type="button" class="kl-btn" id="klTry">🔊 音を試す</button>'+
     '<div class="kl-l" id="klPush">📱 閉じていても鳴らす（スマホの通知）：今は '+(po?'ON':'OFF')+'</div>'+(typeof openNtfSheet==='function'?'<button type="button" class="kl-btn" id="klPushGo">🔔 通知の設定を開く</button>':'')+
     '<div class="kl-n">閉じていても届くのは、通知が ON で、ログインしている時。iPhone はホーム画面に置いたアプリだけに届く。届いた時の音は iPhone の通知音で、アプリからは変えられない。</div>'+
     '<div class="sh-btns" style="margin-top:12px"><button class="savebtn" id="klNo">閉じる</button></div>',null);
   var b=function(id,key,inv){var el=$id(id);el.onclick=function(){var on=flip(el),p={};p[key]=inv?(on?0:1):(on?1:0);nset(p);if(key==='snd'&&on)arm();};};
-  b('klOn','off',true);b('klP10','p10');b('klP5','p5');b('klSnd','snd');
-  $id('klRe').onchange=function(){nset({re:Number($id('klRe').value)||10});};
+  b('klOn','off',true);b('klSnd','snd');
   $id('klTry').onclick=function(){try{if(!AC){var C2=window.AudioContext||window.webkitAudioContext;if(C2)AC=new C2();}if(AC&&AC.state==='suspended')AC.resume();}catch(e){}setTimeout(function(){if(!beep('r',true)){try{toast('この端末では音を出せなかった');}catch(e){}}},120);};
   var pg=$id('klPushGo');if(pg)pg.onclick=function(){closeSub();try{openNtfSheet();}catch(e){}};
   $id('klNo').onclick=function(){closeSub();try{kbxPaint();}catch(e){}};}
@@ -126,14 +121,18 @@ function hesc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retu
 function plMin(x){var m=Number(x.mm)>0?Math.round(Number(x.mm)):((x.hh&&x.e)?durMin(x.hh,x.e,0):0);return (m>0&&m<=ODD)?m:0;}
 function tdMin(){var o=(state.kinds||{}).work,m=(o&&Number(o.tbm)>0)?Math.round(Number(o.tbm)):0;if(!m){try{m=Math.round(Number(TB_MIN))||0;}catch(e){}}return (m>0&&m<=ODD)?m:25;}
 function tdRun(id){var B=state.tbox||{};return Object.keys(B).some(function(i){var r=B[i];if(!r||r.st!=='kt'||r.del||r.f||r.td!==id)return false;var en=((state.entries||{})[r.dd]||{})[r.rk];try{return !!(en&&recOpenOk(r.dd,en));}catch(e){return false;}});}
-function goPlan(d,k){var x=((state.plans||{})[d]||{})[k];if(!x||x.del||x.done||d!==todayStr())return;
-  var s=nowMin(),ek='e'+Date.now()+Math.floor(Math.random()*1e4),msg=[],m=plMin(x);
-  mutate(function(){state.entries[d]=state.entries[d]||{};var ne={p:x.pl||'',t:'',ph:[],s:s,e0:'',ts:Date.now(),mn:1,mt:'s',pln:1,plk:k};state.entries[d][ek]=ne;x.done=true;x.rk=ek;x.ts=Math.max(Date.now(),(Number(x.ts)||0)+1);try{mvJoin(d,ek,ne,false,msg);}catch(e){}});
+function goPlan(d,k,quiet){var x=((state.plans||{})[d]||{})[k];if(!x||x.del||x.done||d!==todayStr())return null;
+  var s=nowMin(),ek='e'+Date.now()+Math.floor(Math.random()*1e4),msg=[],m=plMin(x),td=x.td&&(state.todos||{})[x.td]&&!(state.todos[x.td].del)?x.td:'';
+  mutate(function(){state.entries[d]=state.entries[d]||{};var ne={p:x.pl||'',t:'',ph:[],s:s,e0:'',ts:Date.now(),mn:1,mt:'s',pln:1,plk:k};state.entries[d][ek]=ne;x.done=true;x.rk=ek;x.ts=Math.max(Date.now(),(Number(x.ts)||0)+1);try{mvJoin(d,ek,ne,false,msg);}catch(e){}
+    if(td&&m){state.tbox=state.tbox||{};state.tbox['kt'+ek+'_pln']={st:'kt',dd:d,rk:ek,k:'pln',m:m,x:[],td:td,ts:Date.now()};}});   /* やる事から入れた箱：完了で、その やる事 も完了になる */
   var J=null;try{J=(msg.length&&mvJoin.last&&(mvJoin.last.snap.length||mvJoin.last.legs.length))?mvJoin.last:null;}catch(e){}
   try{plnAfter();}catch(e){}try{kbxPaint();}catch(e){}
-  undoBar('▶ '+s+'『'+String(x.t||'予定')+'』を始めた'+(m?'（'+m+'分のタイマー）':'（予定に時間が無いのでタイマーなし）')+(msg.length?'　'+msg[0]:''),function(){try{if(J)mvJoinUndo(J);}catch(e){}
-    mutate(function(){var en=(state.entries[d]||{})[ek];if(en)state.entries[d][ek]={del:1,ts:Math.max(Date.now(),(Number(en.ts)||0)+1)};x.done=false;delete x.rk;x.ts=Math.max(Date.now(),(Number(x.ts)||0)+1);});
-    try{plnAfter();}catch(e){}try{kbxPaint();}catch(e){}},{d:d,k:ek});}
+  var lbl='▶ '+s+'『'+String(x.t||'予定')+'』を始めた'+(m?'（'+m+'分のタイマー）':'（予定に時間が無いのでタイマーなし）')+(msg.length?'　'+msg[0]:'');
+  var back=function(){try{if(J)mvJoinUndo(J);}catch(e){}
+    mutate(function(){var en=(state.entries[d]||{})[ek];if(en)state.entries[d][ek]={del:1,ts:Math.max(Date.now(),(Number(en.ts)||0)+1)};var y=((state.plans||{})[d]||{})[k]||x;y.done=false;delete y.rk;y.ts=Math.max(Date.now(),(Number(y.ts)||0)+1);});
+    try{plnAfter();}catch(e){}try{kbxPaint();}catch(e){}};
+  if(!quiet)undoBar(lbl,back,{d:d,k:ek});
+  return {ek:ek,back:back,lbl:lbl};}
 function goTodo(id){var x=(state.todos||{})[id];if(!x||x.del||x.quit)return;try{if(tdDone(Object.assign({id:id},x)))return;}catch(e){}
   if(tdRun(id)){toast('もう計っている（上の帯）');return;}
   var m=tdMin(),d=todayStr(),key=quickKindStart('work','💼','仕事',String(x.t||''),true);if(!key)return;

@@ -19,7 +19,7 @@ async function run(engine,name,opts){
   const u=new URL(r.request().url());
   if(u.origin==='https://fixture.invalid'){
    if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:html});
-   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
+   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link|timer-home)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
    if(/^\/(dev\/[a-z-]+\.js|todo-flow\.css)$/.test(u.pathname))return r.fulfill({path:path.join(root,u.pathname)});
   }
   if(fonts&&/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return r.continue();
@@ -60,31 +60,29 @@ async function run(engine,name,opts){
  // 2) the alerts are in the plan that rings even when the app is closed
  const plan=()=>page.evaluate(()=>ntfPlan().filter(r=>/^kb[tn]\|/.test(r.tag)).map(r=>r.tag.replace(/\|\d{6,}\|/,'|')+'@'+String(r.fire_at.getHours()).padStart(2,'0')+':'+String(r.fire_at.getMinutes()).padStart(2,'0')+' '+r.title));
  s=await plan();
- for(const x of ['kbt|kta4_ai|p10@14:50','kbt|kta4_ai|p5@14:55','kbt|kta4_ai|end@15:00','kbt|kta4_ai|o1@15:10','kbt|kta4_ai|o6@16:00','kbt|ktpe1_pln|p10@14:55','kbt|ktpe1_pln|end@15:05','kbn|2026-12-28|w30@23:00','kbn|2026-12-28|w0@23:30'])
+ for(const x of ['kbt|kta4_ai|end@15:00','kbt|ktpe1_pln|end@15:05','kbn|2026-12-28|w30@23:00','kbn|2026-12-28|w0@23:30'])
   assert.ok(s.some(r=>r.startsWith(x+' ')),'plan has '+x+'\n'+s.join('\n'));
- assert.equal(s.filter(r=>r.startsWith('kbt|')).length,18);
- assert.ok(s.some(r=>/^kbt\|kta4_ai\|p10@14:50 ⏳ .*AI あと10分$/.test(r))&&s.some(r=>/^kbt\|ktpe1_pln\|end@15:05 ⏰ 📅 テスト予定 予定の時間$/.test(r)),s.join('\n'));
+ assert.equal(s.filter(r=>r.startsWith('kbt|')).length,2);
+ assert.ok(s.some(r=>/^kbt\|kta4_ai\|end@15:00 ⏰ .*AI 予定の時間$/.test(r))&&s.some(r=>/^kbt\|ktpe1_pln\|end@15:05 ⏰ 📅 テスト予定 予定の時間$/.test(r)),s.join('\n'));
  assert.ok(await page.evaluate(()=>ntfPlan().length<=100&&ntfPlan().every(r=>r.tag.length<=80&&Array.from(r.title).length<=40&&Array.from(r.body).length<=60)));
- // 3) the sound hook runs when a timer changes colour (10 minutes before)
+ // 3) nothing sounds before the planned time (the one alert at the time is checked in test-action-timer)
  const b0=await page.evaluate(()=>kblBeeps());
  await at('2026-12-28T14:51:00');
- assert.ok(await page.evaluate(()=>kblBeeps())>b0,'the beep hook ran at 10 minutes before');
+ assert.equal(await page.evaluate(()=>kblBeeps()),b0,'no alert before the planned time');
  // 4) the alert settings: every press is saved at once
  await page.evaluate(()=>kblNtf());await page.waitForSelector('#klOn');
- s=await page.evaluate(()=>['klOn','klP10','klP5','klSnd'].map(i=>document.getElementById(i).getAttribute('aria-checked')).join(',')+'|'+document.getElementById('klRe').value+'|'+document.getElementById('klPush').textContent);
- assert.equal(s,'true,true,true,true|10|📱 閉じていても鳴らす（スマホの通知）：今は OFF');
+ s=await page.evaluate(()=>['klOn','klSnd'].map(i=>document.getElementById(i).getAttribute('aria-checked')).join(',')+'|'+document.querySelectorAll('#klP10,#klP5,#klRe').length+'|'+document.getElementById('klPush').textContent);
+ assert.equal(s,'true,true|0|📱 閉じていても鳴らす（スマホの通知）：今は OFF');
  await layout('#sheet2','alerts');await shot('2-alerts');
- await tap('#klP10');assert.equal(await page.evaluate(()=>state.kbx.n.p10),0);assert.ok(!(await plan()).some(r=>/\|p10@/.test(r)));
  const b1=await page.evaluate(()=>kblBeeps());
- await bump();await page.selectOption('#klRe','5');assert.equal(await page.evaluate(()=>state.kbx.n.re),5);assert.ok((await plan()).some(r=>r.startsWith('kbt|kta4_ai|o1@15:05 ')));
  await tap('#klOn');assert.equal(await page.evaluate(()=>state.kbx.n.off),1);assert.equal((await plan()).length,0,'switched off: nothing is planned');
  await tap('#klOn');assert.equal(await page.evaluate(()=>state.kbx.n.off),0);assert.ok((await plan()).length>0);
- await tap('#klTry');await shut('#klNo');
- // 5 minutes before with "10 minutes before" off: the hook still runs for the 5-minute alert only
- await at('2026-12-28T14:56:00');assert.ok(await page.evaluate(()=>kblBeeps())>b1);
+ await tap('#klTry');await page.waitForFunction(b=>kblBeeps()>b,b1);await shut('#klNo');
+ // nothing sounds 5 minutes before either
+ const b2=await page.evaluate(()=>kblBeeps());await at('2026-12-28T14:56:00');assert.equal(await page.evaluate(()=>kblBeeps()),b2);
  // saving the night times keeps these settings
  await page.evaluate(()=>kbxNightCfg());await page.waitForSelector('#kbNok');await shut('#kbNok');
- assert.deepEqual(await page.evaluate(()=>[state.kbx.n.p10,state.kbx.n.re,state.kbx.wend]),[0,5,'23:30']);
+ assert.deepEqual(await page.evaluate(()=>[state.kbx.n.off,state.kbx.wend]),[0,'23:30']);
  // 5) finishing the plan's timer closes the record, like any other
  const mini=page.locator('#kbx .kb-mini[data-kb="ktpe1_pln"]');if(await mini.count())await mini.click();
  await tap('#kbx [data-kb="ktpe1_pln"] [data-kba="done"]');
@@ -119,8 +117,9 @@ async function run(engine,name,opts){
  assert.equal(await page.evaluate(()=>document.querySelectorAll('.kbs-sec [data-kbs-rev] .kbs-t').length),6);
  await page.evaluate(()=>{document.querySelector('.kbs-sec [data-kbs-rev]').scrollIntoView({block:'center'});});await shot('5-card-earning');
  await page.evaluate(()=>closePage());
- // 8) the settings page has both entrances
- s=await page.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));openSetPage();await W(300);kbxTick();const o=[];for(const [b,probe] of [['kbSetB','klOn'],['kbSetR','klToday']]){const el=document.getElementById(b);if(!el){o.push(false);continue;}el.click();await W(200);o.push(!!document.getElementById(probe));closeSub();await W(100);}closePage();return o;});
+ // 8) both open from the settings of the time boxing page
+ await page.waitForFunction(()=>typeof kbhOpen==='function'&&!!document.getElementById('navTimer'));
+ s=await page.evaluate(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms));kbhOpen();await W(200);const o=[];for(const [b,probe] of [['ntf','klOn'],['rev','klToday']]){document.getElementById('khSet').click();await W(200);const el=document.querySelector('#sheet2 [data-kh="'+b+'"]');if(!el){o.push(false);continue;}el.click();await W(200);o.push(!!document.getElementById(probe));closeSub();await W(100);}closePage();return o;});
  assert.deepEqual(s,[true,true]);
  assert.equal(await page.evaluate(()=>SNAP()===S0),true,'other records unchanged');
  assert.deepEqual(errors,[]);

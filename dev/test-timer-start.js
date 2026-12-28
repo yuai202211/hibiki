@@ -19,7 +19,7 @@ async function run(engine,name,opts){
   const u=new URL(r.request().url());
   if(u.origin==='https://fixture.invalid'){
    if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:html});
-   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
+   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link|timer-home)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
    if(/^\/(dev\/[a-z-]+\.js|todo-flow\.css)$/.test(u.pathname))return r.fulfill({path:path.join(root,u.pathname)});
   }
   if(fonts&&/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return r.continue();
@@ -77,10 +77,10 @@ async function run(engine,name,opts){
  s=await page.evaluate(id=>({e:/^\d\d:\d\d$/.test(EN(WORK()[0]).e||''),f:state.tbox[id].f,done:tdDone(Object.assign({id:'td1'},state.todos.td1))}),tid);assert.deepEqual(s,{e:true,f:'done',done:true});
  await bump();await page.click('#mgUndo .ub-u');
  s=await page.evaluate(id=>({e:EN(WORK()[0]).e||'',f:state.tbox[id].f||'',done:tdDone(Object.assign({id:'td1'},state.todos.td1)),n:kbxList().filter(x=>x.id===id).length}),tid);assert.deepEqual(s,{e:'',f:'',done:false,n:1});
- // carry: the same to-do moves to tomorrow, no second to-do is made; undo puts the date back
+ // next: the record is cut at once; the to-do stays open, keeps its date, and no second to-do is made; undo opens the record again
  await at('2026-12-28T15:30:00');
- await press(tid,'c1');
- s=await page.evaluate(id=>({sd:state.todos.td1.sd,n:tdAll().length,f:state.tbox[id].f,e:!!EN(WORK()[0]).e}),tid);assert.deepEqual(s,{sd:'2026-12-29',n:3,f:'carry',e:true});
+ await press(tid,'cut');
+ s=await page.evaluate(id=>({sd:state.todos.td1.sd||'',n:tdAll().length,f:state.tbox[id].f,e:!!EN(WORK()[0]).e,done:tdDone(Object.assign({id:'td1'},state.todos.td1)),sheet:document.getElementById('ovl2').classList.contains('open')}),tid);assert.deepEqual(s,{sd:'',n:3,f:'stop',e:true,done:false,sheet:false});
  await bump();await page.click('#mgUndo .ub-u');
  s=await page.evaluate(id=>({sd:state.todos.td1.sd||'',n:tdAll().length,f:state.tbox[id].f||'',e:EN(WORK()[0]).e||''}),tid);assert.deepEqual(s,{sd:'',n:3,f:'',e:''});
  await press(tid,'done');
@@ -93,7 +93,7 @@ async function run(engine,name,opts){
  await bump();await page.click('.pln-row[data-plnk="pA"] [data-kbgo]');await tick();
  s=await page.evaluate(()=>{const k=PLN('pA'),en=EN(k[0]),p=state.plans['2026-12-28'].pA,T=kbxList().find(x=>x.id==='kt'+k[0]+'_pln');return {n:k.length,s:en.s,e:en.e||'',done:p.done===true,rk:p.rk===k[0],m:T&&T.m,nm:T&&T.nm,ub:document.querySelector('#mgUndo').textContent.includes('45分のタイマー'),btn:!!document.querySelector('.pln-row[data-plnk="pA"] [data-kbgo]')};});
  assert.deepEqual(s,{n:1,s:'15:30',e:'',done:true,rk:true,m:45,nm:'📅 テスト商談の準備',ub:true,btn:false});
- await page.evaluate(()=>kblGoPlan('2026-12-28','pA'));assert.equal(await page.evaluate(()=>PLN('pA').length),1,'a started plan cannot be started again');
+ await page.evaluate(()=>{kblGoPlan('2026-12-28','pA');});assert.equal(await page.evaluate(()=>PLN('pA').length),1,'a started plan cannot be started again');
  await fit('#kbx .kb-nm,#kbx [data-kba]','plan running');await shot('4-plan-running');
  await bump();await page.click('#mgUndo .ub-u');await tick();
  s=await page.evaluate(()=>{const p=state.plans['2026-12-28'].pA;return {n:PLN('pA').length,done:!!p.done,rk:p.rk||'',t:kbxList().filter(x=>x.k==='pln').length};});assert.deepEqual(s,{n:0,done:false,rk:'',t:0});
