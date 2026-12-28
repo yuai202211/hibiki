@@ -702,7 +702,7 @@ scroll-behavior: auto;
  }}
 </style>
 <link rel="stylesheet" href="./todo-flow.css?v=c50.39">
-<script src="./dev/todo-carry.js?v=c50.42"></script><script src="./dev/diary-search.js?v=c50.52"></script><script src="./dev/jump-latest.js?v=c50.57"></script><script src="./dev/group-day.js?v=c50.60"></script><script src="./dev/move-wait.js?v=c50.62"></script><script src="./dev/action-timer.js?v=c50.65"></script><script src="./dev/home-place.js?v=c50.48"></script>
+<script src="./dev/todo-carry.js?v=c50.42"></script><script src="./dev/diary-search.js?v=c50.52"></script><script src="./dev/jump-latest.js?v=c50.57"></script><script src="./dev/group-day.js?v=c50.60"></script><script src="./dev/move-wait.js?v=c50.62"></script><script src="./dev/action-timer.js?v=c50.66"></script><script src="./dev/home-place.js?v=c50.48"></script>
 <script src="./dev/todo-single.js?v=c50.43"></script>
 <script src="./dev/night-goal.js?v=c50.49"></script>
 
@@ -2248,10 +2248,10 @@ const KIND_BASE=[['ai','🤖','AI','#7a6ef3','A',0,'h'],['aibiz','💡','AIビ�
 ['pcwork','💻','PC作業','#475569','D',0,'h'],['datasrch','🗃️','データ探し・整理','#78716c','D',1,'h'],['spwork','📱','スマホ作業','#64748b','D',0,'h'],
 ['mkt','📈','相場リサーチ','#0f766e','V',0,'h'],['c_shitami','🔍','下見検索','#0f766e','V',0,'h'],['c_list','📸','出品準備','#0d9488','V',0,'h'],['c_aaadj','🔁','AA調整','#0e7490','V',0,'h'],['c_aalive','🔴','AAライブ','#dc2626','V',0,'h'],['c_aasite','🔍','AA会場で下見','#0f766e','V',0,'b'],['c_aabid','🔨','AA会場でセリ','#dc2626','V',0,'h'],['c_talk','💬','仕事の会話（中古車）','#2563eb','V',0,'h'],
 ['c_aapick','🚛','落札車の引取','#b45309','V',0,'b'],['c_in','📥','車両搬入','#0e7490','V',0,'b'],['c_out','📤','車両搬出','#b45309','V',0,'b'],['c_aaafter','📋','AA落札後対応','#a16207','V',0,'h'],['c_aafax','📠','AA会場へ名変後車検証FAX','#92400e','V',0,'h'],['c_aaclaim','⚠️','AAクレーム対応','#b91c1c','V',0,'h'],['repair','🔧','整備','#c2410c','V',0,'b'],
-['c_buy','🤝','買取商談','#15803d','V',0,'h'],['c_sell','💰','販売商談','#16a34a','V',0,'h'],['c_cust','🙋','客対応','#2563eb','V',0,'h'],['c_snsc','💬','SNS閲覧＋コメント','#b45309','V',0,'h'],['c_dmv','🏛️','陸自対応','#4b5563','V',1,'h'],['c_inspection','🚘','車検','#0f766e','V',0,'b'],['c_garage','🅿️','車庫証明 申請・受取','#334155','V',1,'b'],['c_kscan','🪪','車検証スキャン','#475569','V',0,'h'],['c_mail','📮','郵送物対応（中古車）','#0f766e','V',0,'h'],['c_copy','🖨️','コピー','#475569','V',0,''],['carsee','🏎️','好きな車を見る（イベント・展示）','#b91c1c','V',0,''],['c_unload','🧳','荷物の積み下ろし（車を空にする）','#64748b','V',0,'b'],['c_fuel','⛽','給油（商品車）','#b45309','V',0,'b'],['c_int','🧽','内装クリーニング','#0d9488','V',0,'b'],['c_wash','🚿','洗車','#0284c7','V',0,'b'],['c_polish','✨','外装磨き','#ca8a04','V',0,'b'],['c_mnt','🛠️','点検・整備外注対応','#9a3412','V',0,'h'],['c_body','🎨','鈑金塗装外注対応','#7c2d12','V',0,'h'],['c_kaiso','🔁','入替・その他の回送','#a16207','V',0,'b'],['c_swap','🔁','車両入替','#a16207','V',0,''],['c_park','🅿️','駐車','#a16207','V',0,''],['c_oil','🛢️','オイル交換','#92400e','V',0,'b'],['c_shop','🛒','買い物（部品・用品）','#b45309','V',0,'b'],['c_photo','📷','写真撮影','#0d9488','V',0,'b'],['c_imgedit','🖼️','画像編集','#7c3aed','V',0,'h'],['c_goo_list','🌐','掲載サイト出品対応','#ea580c','V',0,'h'],['c_yahoo','🔖','ヤフオク出品作業','#d97706','V',0,'h'],['c_price','💴','掲載の金額変更','#15803d','V',0,'h'],['c_goo_inq','📨','掲載サイト問合せ対応','#2563eb','V',0,'h'],['c_deliv','🎁','納車','#16a34a','V',0,'b'],
+['c_buy','🤝','買取商談','#15803d','V',0,'h'],['c_sell','💰','販売商談','#16a34a','V',0,'h'],['c_cust','🙋','客対応','#2563eb','V',0,'h'],['c_snsc','💬','SNS閲覧＋コメント','#b45309','V',0,'h'],['c_dmv','📝','登録・名義変更','#4b5563','V',1,'h'],['c_inspection','🚘','車検','#0f766e','V',0,'b'],['c_garage','🅿️','車庫証明 申請・受取','#334155','V',1,'b'],['c_kscan','🪪','車検証スキャン','#475569','V',0,'h'],['c_mail','📮','郵送物対応（中古車）','#0f766e','V',0,'h'],['c_copy','🖨️','コピー','#475569','V',0,''],['carsee','🏎️','好きな車を見る（イベント・展示）','#b91c1c','V',0,''],['c_unload','🧳','荷物の積み下ろし（車を空にする）','#64748b','V',0,'b'],['c_fuel','⛽','給油（商品車）','#b45309','V',0,'b'],['c_int','🧽','内装クリーニング','#0d9488','V',0,'b'],['c_wash','🚿','洗車','#0284c7','V',0,'b'],['c_polish','✨','外装磨き','#ca8a04','V',0,'b'],['c_mnt','🛠️','点検・整備外注対応','#9a3412','V',0,'h'],['c_body','🎨','鈑金塗装外注対応','#7c2d12','V',0,'h'],['c_kaiso','🔁','入替・その他の回送','#a16207','V',0,'b'],['c_swap','🔁','車両入替','#a16207','V',0,''],['c_park','🅿️','駐車','#a16207','V',0,''],['c_oil','🛢️','オイル交換','#92400e','V',0,'b'],['c_shop','🛒','買い物（部品・用品）','#b45309','V',0,'b'],['c_photo','📷','写真撮影','#0d9488','V',0,'b'],['c_imgedit','🖼️','画像編集','#7c3aed','V',0,'h'],['c_goo_list','🌐','掲載サイト出品対応','#ea580c','V',0,'h'],['c_yahoo','🔖','ヤフオク出品作業','#d97706','V',0,'h'],['c_price','💴','掲載の金額変更','#15803d','V',0,'h'],['c_goo_inq','📨','掲載サイト問合せ対応','#2563eb','V',0,'h'],['c_deliv','🎁','納車','#16a34a','V',0,'b'],
 ['c_mkfind','🔍','案件探し','#db2777','V',0,'h'],['c_mkdm','✉️','DM送信','#db2777','V',0,'h'],['c_mkpost','📝','投稿','#db2777','V',0,'h'],['c_mkana','📊','反応を見る・分析','#db2777','V',0,'h'],
 ['c_dig','🗂️','デジタル出品作業','#0e7490','V',0,'h'],['c_ext','⏳','クレーム延長申請','#b91c1c','V',0,'h'],['c_shaken','📄','車検証コピー依頼','#0e7490','V',0,'h'],['c_lfix','✏️','掲載の修正','#ea580c','V',0,'h'],
-['c_inq','📩','問合せ対応','#2563eb','V',0,'h'],['c_outaa','📤','出品車の回送','#a16207','V',0,'b'],['c_buyp','🤝','買取車の引取','#15803d','V',0,'b'],['c_carrier','🚚','陸送手配','#a16207','V',0,'h'],['c_tow','🚛','レッカー','#a16207','V',0,'b'],['c_ins','🛡️','保険屋','#475569','V',0,'h'],
+['c_inq','📩','問合せ対応','#2563eb','V',0,'h'],['c_outaa','📤','出品車の回送','#a16207','V',0,'b'],['c_buyp','🤝','買取車の引取','#15803d','V',0,'b'],['c_carrier','🚚','陸送手配','#a16207','V',0,'h'],['c_tow','🚛','レッカー','#a16207','V',0,'b'],['c_ins','🛡️','保険屋','#475569','V',0,'h'],['c_yobiken','🔎','予備検査','#0f766e','V',0,'b'],['c_tester','🔦','テスター屋','#0f766e','V',0,'b'],['c_accident','🚨','事故対応','#dc2626','V',0,'h'],['devset','⚙️','機器の設定','#475569','D',0,'h'],
 ['gyg','⛩️','GetYourGuide','#be123c','T',0,'h'],
 ['b_sell','📣','売る','#ea580c','B',0,'h'],['b_make','🛠','作る','#c2410c','B',0,'h'],['b_res','🔎','調べる','#9a3412','B',0,'h'],['b_idea','💡','考える','#b45309','B',0,'h'],
 ['nb_solo','🧠','ひとりで作業','#ea580c','B',0,'h'],['nb_look','🔎','調べる・見に行く','#ea580c','B',0,'h'],['nb_meet','🤝','人に会う','#ea580c','B',0,'h'],['nb_event','🎪','イベント・セミナー','#ea580c','B',0,'h'],['nb_study','📚','学ぶ（AI以外）','#ea580c','B',0,'h'],['nb_test','🧪','試しに売る・検証','#ea580c','B',0,'h'],['nb_pitch','💬','売り込み・商談','#ea580c','B',0,'h'],['nb_corp','🏢','法人化・お金','#ea580c','B',0,'h'],
@@ -2267,9 +2267,9 @@ function coLb(){try{const v=state&&state._cfg&&state._cfg.entAl;if(v)return Stri
 const KG_CO=['L','🏬','','#0f766e'];Object.defineProperty(KG_CO,2,{get:coLb});
 function setCoName(){const v=prompt('会社（屋号）の名前',coLb());if(v==null)return;const s=String(v).trim();mutate(()=>{state._cfg=Object.assign({},state._cfg||{},{entAl:s,ts:Date.now()});});toast('🏬 '+(s||coLb()));}
 const KIND_GRP=[['A','🤖','AI','#7a6ef3'],['D','💻','PC・スマホ作業','#475569'],['V','🚗','中古車','#b45309'],['T','⛩️','GetYourGuide','#be123c'],['B','🚀','新規事業開発','#ea580c'],['P','📣','集客','#db2777'],['Y','💴','お金','#4338ca'],['S','👤','自分','#0891b2'],['C','📞','連絡','#2f8fcf'],['F','👦','家族','#f472b6'],KG_CO,['M','🕳️','ムダ','#e0405a'],['X','📍','その他','#9aa3b5']];
-const KIND_TREE=[{id:'pc',ic:'💻',lb:'PC',d:'pc',ch:[{id:'ai',ic:'🤖',lb:'AI',ch:['ai','aibiz','aiwork']},'pcwork','datasrch']},
-{id:'sp',ic:'📱',lb:'スマホ',d:'phone',ch:[{id:'ai',ic:'🤖',lb:'AI',ch:['ai','aibiz','aiwork']},'spwork','spplay']},
-{id:'car',ic:'🚗',lb:'中古車',ch:['mkt','c_shitami','c_list','c_aaadj','c_aalive','c_aasite','c_aabid','c_aapick','c_aaafter','c_aaclaim','repair','c_buy','c_sell','c_cust','c_dmv','c_inspection','c_garage','c_mail','c_mkfind','c_mkdm','c_mkpost','c_mkana','c_dig','c_ext','c_shaken','c_lfix','c_price','c_inq','c_talk','c_outaa','c_deliv','c_buyp','c_carrier','c_tow','c_ins']},
+const KIND_TREE=[{id:'pc',ic:'💻',lb:'PC',d:'pc',ch:[{id:'ai',ic:'🤖',lb:'AI',ch:['ai','aibiz','aiwork']},'pcwork','datasrch','devset']},
+{id:'sp',ic:'📱',lb:'スマホ',d:'phone',ch:[{id:'ai',ic:'🤖',lb:'AI',ch:['ai','aibiz','aiwork']},'spwork','devset','spplay']},
+{id:'car',ic:'🚗',lb:'中古車',ch:['mkt','c_shitami','c_list','c_aaadj','c_aalive','c_aasite','c_aabid','c_aapick','c_aaafter','c_aaclaim','repair','c_buy','c_sell','c_cust','c_dmv','c_inspection','c_yobiken','c_tester','c_garage','c_mail','c_mkfind','c_mkdm','c_mkpost','c_mkana','c_dig','c_ext','c_shaken','c_lfix','c_price','c_inq','c_talk','c_outaa','c_deliv','c_buyp','c_carrier','c_tow','c_ins','c_accident']},
 {id:'al',ic:'🏬',get lb(){return coLb();},ch:['post','m_tr','m_io','m_atm','m_tax','gov']},{id:'yen',ic:'💴',lb:'お金',ch:['m_tr','m_io','m_atm','m_tax','gov']},{id:'tel',ic:'📞',lb:'連絡',ch:['bizcall','famcall','errand','chat']},
 {id:'self',ic:'👤',lb:'自分',ch:['sleep','meal','move','mwait','exer','bath','spa','shower','rest','nap','incar','spplay','shop','wc','mailself']},{id:'fam',ic:'👦',lb:'家族',ch:['son','family','famcall']},{id:'etc',ic:'📍',lb:'その他',ch:null}];
 
@@ -2339,7 +2339,7 @@ return '<button class="ac-kc on" data-akp="">▴<span>とじる</span></button><
 const lv=t.ch?t.ch.map(c=>typeof c==='string'?kb(c,t):('<div class="ka-subw"><div class="ka-sub">'+c.ic+' '+esc(c.lb)+'</div>'+c.ch.map(x=>kb(x,t)).join('')+'</div>')).join('')+(t.plus?'<button class="ac-plus lbl" data-ak-add="1" aria-label="種類を足す">＋<small class="bn">足す</small></button>':''):(etc.map(id=>kb(id,t)).join('')+'<button class="ac-plus lbl" data-ak-add="1" aria-label="種類を足す">＋<small class="bn">足す</small></button>');
 return '<div class="ac-kgp"><button class="ac-kgh'+(fo?' f':'')+'" data-akf="'+t.id+'">'+t.ic+'<span>'+esc(t.lb)+'</span><i>'+(fo?'▸':'▾')+'</i></button>'+(fo?'':'<div class="ac-kl">'+lv+'</div>')+'</div>';}).join('')+'</div>';}
 const KIND_WORDS=[[/車検証.{0,4}スキャン/,'c_kscan'],[/スキャン/,'docscan'],[/FAX|ファックス|ファクス/i,'c_aafax'],[/郵便物|郵送物|郵便受|ポスト/,'post'],[/車庫証明|車庫/,'c_garage'],[/役所|区役所|市役所|警察|郵便局|免許|年金|税務署/,'gov'],[/オイル|整備|修理|交換|洗車|磨き|板金|タイヤ|バッテリー/,'repair'],[/相場|リサーチ|価格調査/,'mkt'],[/ヤフオク/,'c_yahoo'],[/脱毛|美容/,'beauty'],[/ドライブ/,'drive'],[/モーターショー|車のイベント|オートサロン/,'carsee'],[/荷物.{0,6}(おろ|下ろ|降ろ|積)/,'c_unload'],[/髪切|散髪|床屋|美容院/,'haircut'],[/出品|撮影|写真撮り|掲載/,'c_list'],[/落札後|名変|書類/,'c_aaafter'],[/引取|陸送|回送/,'c_aapick'],[/クレーム/,'c_aaclaim'],
-[/AAライブ|ライブ入札|入札/,'c_aalive'],[/AA|オークション/,'c_aaadj'],[/陸自|陸運|車検|登録|ナンバー/,'c_dmv'],[/買取/,'c_buy'],[/販売|成約|納車/,'c_sell'],[/客|問い合わせ|問合せ|見積/,'c_cust'],
+[/AAライブ|ライブ入札|入札/,'c_aalive'],[/AA|オークション/,'c_aaadj'],[/テスター/,'c_tester'],[/予備検/,'c_yobiken'],[/陸自|陸運|車検|登録|ナンバー/,'c_dmv'],[/買取/,'c_buy'],[/販売|成約|納車/,'c_sell'],[/客|問い合わせ|問合せ|見積/,'c_cust'],
 [/GetYourGuide|GYG|Torii/i,'gyg'],[/確定申告/,'m_tax'],[/振込|振り込/,'m_tr'],[/ATM/i,'m_atm'],[/入金|出金|入出金/,'m_io'],
 [/(家族|親|母|父|妻|子).*(電話|連絡|LINE)|(電話|連絡|LINE).*(家族|親|母|父|息子)/,'famcall'],[/息子/,'son'],[/雑談|友達|友人/,'chat'],[/病院|役所|区役所|手続/,'errand'],[/電話|連絡|メール|LINE|返信|メッセージ/,'bizcall'],
 [/AIビジネス|事業計画|マネタイズ/,'aibiz'],[/AI|Claude|ChatGPT|GPT|Gemini|HIBIKI|アプリ|プロンプト|コード/i,'ai'],
@@ -3186,7 +3186,7 @@ row('grey','#c3c8d4','⚪ クラウド未接続','claude.aiにログインして
 '<button class="savebtn" id="syncNow">☁ いまクラウドに保存（画面が読み直される）</button>'+
 '<button class="bkbtn" id="rescueNow">🛟 過去バージョンから救出を再実行</button>'+
 (typeof clSyncDiagHtml==='function'?clSyncDiagHtml():'')+
-'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.65）：'+
+'<div class="sh-note" style="text-align:left;word-break:break-all">HIBIKI（c50.66）：'+
 '版庫 '+(function(){try{return state.vprobe?((state.vprobe.ok?'OK':'NG')+'('+state.vprobe.note+')'):'未検証';}catch(e){return '?';}})()+'<br>'+
 '起動 '+esc(BOOTLOG)+'<br>'+
 '保存エラー '+esc(PUBERR||'なし')+(permFail?'〔自動送信停止中。☁で再開／容量超過なら写真整理が必要〕':'')+(VERSFAIL?'〔版台帳の記録失敗〕':'')+'<br>'+
@@ -6822,7 +6822,7 @@ Object.assign(KIND_SG0,{meal:'eat',mealto:'eat',snack:'eat',sleep:'yasumu',nap:'
 bath:'body',spa:'body',shower:'body',wc:'body',exer:'body',haircut:'body',beauty:'body',massage:'body',akasuri:'body',
 laundry:'wash',laundry_bl:'wash',dryer:'wash',fold:'wash',cleaning:'wash',move:'yoji',mwait:'yoji',fuel:'yoji',shop:'yoji',spplay:'kibun',chat:'kibun',reflect:'kaku',diary:'kaku',
 c_aapick:'hakobu',c_in:'hakobu',c_out:'hakobu',c_kaiso:'hakobu',c_tow:'hakobu',c_swap:'hakobu',c_park:'hakobu',c_deliv:'hakobu',repair:'seibi',c_oil:'seibi',c_fuel:'seibi',c_unload:'seibi',
-c_shop:'seibi',c_dmv:'tetsu',c_inspection:'tetsu',c_garage:'tetsu',c_kscan:'tetsu',c_copy:'tetsu',mkt:'shiraberu',c_shitami:'shiraberu',carsee:'shiraberu',c_snsc:'shiraberu',
+c_shop:'seibi',c_dmv:'tetsu',c_inspection:'tetsu',c_yobiken:'tetsu',c_tester:'tetsu',c_accident:'tetsu',c_garage:'tetsu',c_kscan:'tetsu',c_copy:'tetsu',mkt:'shiraberu',c_shitami:'shiraberu',carsee:'shiraberu',c_snsc:'shiraberu',
 work:'ippan',email_send:'ippan',email_read:'ippan',think:'ippan',money:'ippan',doc:'ippan',docmk:'ippan',call:'ippan',meet:'ippan',mendan:'ippan',shodan:'ippan',wtalk:'ippan',wresearch:'ippan',write:'ippan',study:'manabu',read:'kibun',audio:'manabu',vstudy:'manabu',play:'asobi',video:'asobi',ytube:'asobi',ytbiz:'asobi',house:'ie',stay:'ie',b_idea:'bz_think',b_res:'bz_think',b_make:'bz_do',b_sell:'bz_do',m_tr:'y_bank',m_io:'y_bank',m_atm:'y_bank',m_tax:'y_tetsu',gov:'y_tetsu'});
 let SUB_ON={};
 function subList(g){const st=state.ksub||{},out=[];KIND_SUB0.forEach((b,i)=>{const o=st[b[0]];if(o&&o.off)return;const gg=(o&&o.g)||b[1];if(gg!==g)return;out.push({id:b[0],g:gg,ic:(o&&o.ic)||b[2],lb:(o&&o.lb)||b[3],o:(o&&o.o!=null)?Number(o.o):i*10});});
@@ -6888,7 +6888,7 @@ c_snsc:WK_TL}[s]||null)},
 ppl:{f:'wc',c:'item',q:'だれと？',o:WK_PPL,nx:()=>WK_HW},
 mv:{f:'wc',c:'item',q:'どう動かした？',o:[['c_aapick','🚛 落札車の引取'],['c_outaa','📤 出品車の回送'],['c_deliv','🎁 納車'],['c_buyp','🤝 買取車の引取'],['c_carrier','🚚 陸送手配'],['c_kaiso','🔁 入替・その他の回送'],['c_tow','🚛 レッカー']]},
 tc:{f:'wc',c:'item',q:'何をした？',o:[['c_wash','🚿 洗車'],['c_int','🧽 内装クリーニング'],['c_oil','🛢️ オイル交換'],['c_fuel','⛽ 給油'],['repair','🛠️ 整備'],['c_unload','🧳 荷物の積み下ろし'],['c_list','📸 出品準備']]},
-proc:{f:'wc',c:'item',q:'どこと？',o:[['c_dmv','🏛️ 陸自'],['c_inspection','🚘 車検'],['c_garage','🅿️ 車庫証明'],['c_mail','📮 郵送物'],['c_body','🎨 鈑金の外注'],['c_mnt','🛠️ 整備の外注'],['c_ins','🛡️ 保険屋']]}}[g]||null)},
+proc:{f:'wc',c:'item',q:'どこと？',o:[['c_dmv','📝 登録・名義変更'],['c_inspection','🚘 車検'],['c_yobiken','🔎 予備検査'],['c_tester','🔦 テスター屋'],['c_garage','🅿️ 車庫証明'],['c_mail','📮 郵送物'],['c_body','🎨 鈑金の外注'],['c_mnt','🛠️ 整備の外注'],['c_ins','🛡️ 保険屋'],['c_accident','🚨 事故対応']]}}[g]||null)},
 tel:{f:'wc',c:'grp',q:'何の電話？',o:[['car','🚗 中古車'],['bizcall','📂 それ以外']],nx:g=>g==='car'?{f:'wc',c:'item',q:'だれと？',o:WK_PPL}:null},
 nb:{f:'wc',c:'grp',q:'新規事業のどれ？',o:[['nb_solo','🧠 ひとりで作業'],['nb_look','🔎 調べる・見に行く'],['nb_meet','🤝 人に会う'],['nb_event','🎪 イベント・セミナー'],['nb_study','📚 学ぶ（AI以外）'],['nb_test','🧪 試しに売る・検証'],['nb_pitch','💬 売り込み・商談'],['nb_corp','🏢 法人化・お金']],nx:g=>({nb_solo:WK_TL3,nb_meet:WK_F2,nb_pitch:WK_F2}[g]||null)}}[v]||null)};
 function wkOpts(st){return typeof st.o==='function'?st.o():st.o;}
@@ -11970,7 +11970,7 @@ return CL_BLANK;
 const CL_EMAIL='hibiki-email',CL_AUTO='hibiki-autologin',CL_PWDAY='hibiki-pwday';
 const clGet=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v;}catch(e){return d;}};
 const clSet=(k,v)=>{try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));}catch(e){}};
-const CL_APPVER="c50.65";
+const CL_APPVER="c50.66";
 function clDailyDue(){return cloudLoggedIn()&&clGet(CL_AUTO,'0')!=='1'&&clGet(CL_PWDAY,'')!==todayStr();}
 function clDailyReminder(strip){
 if(!strip||!CL.ready)return;

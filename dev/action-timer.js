@@ -15,6 +15,8 @@ function $id(i){return document.getElementById(i);}
 function kd(id){try{return kindOf(id)||{};}catch(e){return {};}}
 function nm(id){var k=kd(id);return (k.ic||'')+' '+(k.lb||id);}
 function tn(T){return (T&&T.nm)||nm(T.k);}
+/* ToDo の行の「▶ 始める」で始めた物は、控えに td（ToDo の id）が入っている */
+function tdNm(r){if(!r||!r.td)return '';var x=(state.todos||{})[r.td];return (x&&!x.del&&x.t)?'☑ '+String(x.t):'';}
 function std(id){var o=(state.kinds||{})[id];if(o&&o.tbm!=null)return Math.max(0,Math.round(Number(o.tbm))||0);return DEF[id]||0;}
 function cap(id){var o=(state.kinds||{})[id];return (o&&Number(o.tbx)>0)?Math.round(Number(o.tbx)):0;}
 function startMs(d,s){var p=String(s||'').split(':');var t=new Date(d+'T00:00:00');t.setHours(Number(p[0])||0,Number(p[1])||0,0,0);return t.getTime();}
@@ -39,7 +41,7 @@ function list(){var out=[],t=todayStr(),run=null,B=box();try{run=tbRun();}catch(
     kindsOf(en).forEach(function(k){var id='kt'+key+'_'+k,r=B[id];if(r&&(r.del||r.f))return;
       var m=r?Number(r.m)||0:std(k);if(!m)return;
       var x=(r&&Array.isArray(r.x))?r.x:[],ext=x.reduce(function(s,v){return s+(Number(v[0])||0);},0),a=startMs(d,en.s);
-      out.push({id:id,d:d,key:key,k:k,en:en,rec:r||null,m:m,ext:ext,n:x.length,a:a,z:a+(m+ext)*60000});});
+      out.push({id:id,d:d,key:key,k:k,nm:tdNm(r),en:en,rec:r||null,m:m,ext:ext,n:x.length,a:a,z:a+(m+ext)*60000});});
     if(en.plk&&!kindsOf(en).some(function(k){return std(k)>0||B['kt'+key+'_'+k];})){var px=((state.plans||{})[d]||{})[en.plk];
       if(px&&!px.del){var pid='kt'+key+'_pln',pr=B[pid];if(!(pr&&(pr.del||pr.f))){var pm=pr?Number(pr.m)||0:(Number(px.mm)>0?Math.round(Number(px.mm)):((px.hh&&px.e)?durMin(px.hh,px.e,0):0));
         if(pm>0&&pm<=720){var xx=(pr&&Array.isArray(pr.x))?pr.x:[],pe=xx.reduce(function(s,v){return s+(Number(v[0])||0);},0),pa=startMs(d,en.s);
@@ -64,9 +66,12 @@ function finish(T,how,date){var last=!list().some(function(o){return o.key===T.k
   if(last){try{sn=ubSnap(T.d,T.key);}catch(e){}}
   put(T.id,{f:how,ft:now});
   if(last){try{quickKindEnd({d:T.d,k:T.key,en:T.en});}catch(e){}}
-  if(how==='carry'&&date){try{td=tdNew(tn(T)+' の続き（'+Number(date.slice(5,7))+'/'+Number(date.slice(8,10))+'）',{sd:date});}catch(e){}}
+  var lk=(T.rec&&T.rec.td)||'',LX=lk?(state.todos||{})[lk]:null,tdc='',tdm=null;if(LX&&LX.del)LX=null;
+  if(LX&&how==='done'){try{if(!tdDone(Object.assign({id:lk},LX))){tdComplete(lk,1);tdc=lk;}}catch(e){}}   /* ToDo から始めた物：完了＝その ToDo も完了 */
+  if(how==='carry'&&date){try{if(LX){tdm={sd:LX.sd||null};tdSet(lk,{sd:date});}   /* 同じ ToDo を増やさない：日付だけ動かす */
+    else td=tdNew(tn(T)+' の続き（'+Number(date.slice(5,7))+'/'+Number(date.slice(8,10))+'）',{sd:date});}catch(e){}}
   var lb={done:'完了',stop:'中断',carry:'繰り越し'}[how]||how;
-  var back=function(){try{if(sn)ubBack(sn)();put(T.id,{f:null,ft:null});if(td)tdSet(td,{del:1});paint(true);}catch(e){}};
+  var back=function(){try{if(sn)ubBack(sn)();put(T.id,{f:null,ft:null});if(td)tdSet(td,{del:1});if(tdc)tdUndo(tdc);if(tdm)tdSet(lk,tdm);paint(true);}catch(e){}};
   try{undoBar('✓ '+tn(T)+' '+lb+'（'+mins((now-T.a)/60000)+'）',back);}catch(e){try{toast('✓ '+lb);}catch(_){}}
   paint(true);try{if(last&&!busy()&&typeof render==='function')render();}catch(e){}}
 function extend(T,min,why){min=Math.round(Number(min)||0);if(min<=0)return false;var c=cap(T.k);if(c&&T.n>=c){try{toast('延長は '+c+'回まで（設定で変えられる）');}catch(e){}return false;}
@@ -279,7 +284,7 @@ function setRow(){try{var p=$id('page');if(!p||!p.classList.contains('open')||ty
 
 function tick(){try{if(typeof state==='undefined'||!state||!state.entries)return;var L=paint(false)||[];keep(L);alertOf(L);fit();setRow();jumpWatch();}catch(e){}}
 window.kbxNight=nightInfo;window.kbxNightCfg=sheetNight;window.kbxList=list;window.kbxStd=std;window.kbxPaint=function(){return paint(true);};window.kbxCfg=sheetCfg;window.kbxTick=tick;
-var VER='c50.65';
+var VER='c50.66';
 ['timer-stats','timer-link'].forEach(function(f){try{var sp=document.createElement('script');sp.src='./dev/'+f+'.js?v='+VER;document.head.appendChild(sp);}catch(e){}});
 var boot=setInterval(function(){if(typeof recOpenOk!=='function'||typeof mutate!=='function'||typeof kindOf!=='function'||typeof openSub!=='function'||!document.querySelector('.app'))return;clearInterval(boot);
   tick();setInterval(tick,1000);try{var pg=$id('page');if(pg&&typeof MutationObserver!=='undefined')new MutationObserver(function(){setRow();}).observe(pg,{childList:true,subtree:true});}catch(e){}   /* 設定の画面が描き直されても、入口がすぐ戻る */

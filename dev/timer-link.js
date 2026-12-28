@@ -2,12 +2,14 @@
 //  1) timer alerts go into the app's existing "rings even when closed" plan (10 and 5 minutes before, at the end, repeats after it)
 //  2) a short sound while the app is open
 //  3) earning activity: which actions count, today's minutes against the goal, days reached
-// Settings live beside the night times in state.kbx (n = alerts, rv = earning). No record is changed here.
+//  4) start from a plan row or a to-do card with one tap (the plan's minutes / the to-do length become the limit)
+// Settings live beside the night times in state.kbx (n = alerts, rv = earning). Existing records are never changed here.
 (function(){
 'use strict';
 var REV0=['b_sell','nb_pitch','nb_test','c_list','c_buy','c_sell','c_cust','c_inq','c_dig','c_mkfind','c_mkdm','c_mkpost','sns_xp','sns_xd','sns_ip','sns_id','mk_blog','mk_video','mk_lp','mk_ads','mk_gmap','mk_reply'];
 var WORKG={A:1,D:1,V:1,B:1,P:1,Y:1,L:1},RE=[5,10,15,30],GOAL=[30,45,60,90,120],ODD=720;
-var CSS='.kl-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.kl-t{background:var(--card);border-radius:14px;padding:9px 6px;min-width:0;text-align:left}'+
+var CSS='.kl-go{font-weight:800}.chip.kl-go{background:#0bc167;color:#fff;border-color:#0bc167}.tf-link.kl-go{color:#0a7f48;font-weight:800}.tf-link.kl-go.on{color:#6a7080}'+
+'.kl-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.kl-t{background:var(--card);border-radius:14px;padding:9px 6px;min-width:0;text-align:left}'+
 '.kl-t small{display:block;font-size:11px;font-weight:800;color:#6a7080;line-height:1.3;overflow-wrap:anywhere}.kl-t b{display:block;font-size:15px;font-weight:800;color:var(--ink);line-height:1.35;margin-top:2px;overflow-wrap:anywhere}'+
 '.kl-t.ok b{color:#0a9a54}.kl-t.no b{color:#c2410c}'+
 '.kl-n{font-size:11.5px;font-weight:700;color:#6a7080;line-height:1.55;margin:8px 0 0;text-align:left;overflow-wrap:anywhere}'+
@@ -119,9 +121,43 @@ function sheetRev(){var y=0;var draw=function(){var C=rcf(),t=today(),x=revDay(t
     S.querySelectorAll('[data-klr]').forEach(function(b){b.onclick=function(){y=L.scrollTop;var o=Object.assign({},rcf().on);o[b.dataset.klr]=flip(b)?1:0;rset({on:o});draw();};});
     $id('klNo2').onclick=function(){closeSub();try{kbxPaint();}catch(e){}};};draw();}
 
+/* ───── 予定・ToDo の行から1回押して始める ───── */
+function hesc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function plMin(x){var m=Number(x.mm)>0?Math.round(Number(x.mm)):((x.hh&&x.e)?durMin(x.hh,x.e,0):0);return (m>0&&m<=ODD)?m:0;}
+function tdMin(){var o=(state.kinds||{}).work,m=(o&&Number(o.tbm)>0)?Math.round(Number(o.tbm)):0;if(!m){try{m=Math.round(Number(TB_MIN))||0;}catch(e){}}return (m>0&&m<=ODD)?m:25;}
+function tdRun(id){var B=state.tbox||{};return Object.keys(B).some(function(i){var r=B[i];if(!r||r.st!=='kt'||r.del||r.f||r.td!==id)return false;var en=((state.entries||{})[r.dd]||{})[r.rk];try{return !!(en&&recOpenOk(r.dd,en));}catch(e){return false;}});}
+function goPlan(d,k){var x=((state.plans||{})[d]||{})[k];if(!x||x.del||x.done||d!==todayStr())return;
+  var s=nowMin(),ek='e'+Date.now()+Math.floor(Math.random()*1e4),msg=[],m=plMin(x);
+  mutate(function(){state.entries[d]=state.entries[d]||{};var ne={p:x.pl||'',t:'',ph:[],s:s,e0:'',ts:Date.now(),mn:1,mt:'s',pln:1,plk:k};state.entries[d][ek]=ne;x.done=true;x.rk=ek;x.ts=Math.max(Date.now(),(Number(x.ts)||0)+1);try{mvJoin(d,ek,ne,false,msg);}catch(e){}});
+  var J=null;try{J=(msg.length&&mvJoin.last&&(mvJoin.last.snap.length||mvJoin.last.legs.length))?mvJoin.last:null;}catch(e){}
+  try{plnAfter();}catch(e){}try{kbxPaint();}catch(e){}
+  undoBar('▶ '+s+'『'+String(x.t||'予定')+'』を始めた'+(m?'（'+m+'分のタイマー）':'（予定に時間が無いのでタイマーなし）')+(msg.length?'　'+msg[0]:''),function(){try{if(J)mvJoinUndo(J);}catch(e){}
+    mutate(function(){var en=(state.entries[d]||{})[ek];if(en)state.entries[d][ek]={del:1,ts:Math.max(Date.now(),(Number(en.ts)||0)+1)};x.done=false;delete x.rk;x.ts=Math.max(Date.now(),(Number(x.ts)||0)+1);});
+    try{plnAfter();}catch(e){}try{kbxPaint();}catch(e){}},{d:d,k:ek});}
+function goTodo(id){var x=(state.todos||{})[id];if(!x||x.del||x.quit)return;try{if(tdDone(Object.assign({id:id},x)))return;}catch(e){}
+  if(tdRun(id)){toast('もう計っている（上の帯）');return;}
+  var m=tdMin(),d=todayStr(),key=quickKindStart('work','💼','仕事',String(x.t||''),true);if(!key)return;
+  mutate(function(){state.tbox=state.tbox||{};state.tbox['kt'+key+'_work']={st:'kt',dd:d,rk:key,k:'work',m:m,x:[],td:id,ts:Date.now()};});
+  try{kbxPaint();}catch(e){}try{if(pageMode==='todo'&&typeof tfRender==='function')tfRender(true);}catch(e){}}
+function wrapRows(){
+  if(typeof window.plnRowHtml==='function'&&!window.plnRowHtml.kbl){var p0=window.plnRowHtml;
+    var p1=function(o,opt){var h=p0(o,opt);try{var x=o&&o.x;if(x&&!x.done&&!x.del&&o.d===todayStr()){var m=plMin(x),a='<div class="pln-ac">';
+      if(h.split(a).length===2)h=h.replace(a,function(){return a+'<button type="button" class="chip pln-ok kl-go" data-kbgo="1">▶ 今から始める'+(m?'（'+m+'分）':'')+'</button>';});}}catch(e){}return h;};
+    p1.kbl=1;window.plnRowHtml=p1;}
+  if(typeof window.tfCard==='function'&&!window.tfCard.kbl){var c0=window.tfCard;
+    var c1=function(x,next){var h=c0(x,next);try{var a='<div class="tf-actions">';
+      if(x&&!x.tfDivider&&!x.quit&&h.indexOf('data-complete="')>=0&&h.split(a).length===2&&!(typeof tdHib==='function'&&tdHib(x))){var id=hesc(x.id);
+        h=h.replace(a,function(){return a+(tdRun(x.id)?'<button type="button" class="tf-link kl-go on" data-kbtd="'+id+'" disabled>⏱ 計っている（上の帯）</button>':'<button type="button" class="tf-link kl-go" data-kbtd="'+id+'">▶ 始める（'+tdMin()+'分）</button>');});}}catch(e){}return h;};
+    c1.kbl=1;window.tfCard=c1;}
+  return !!(window.plnRowHtml&&window.plnRowHtml.kbl&&window.tfCard&&window.tfCard.kbl);}
+document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('[data-kbgo],[data-kbtd]'):null;if(!b||b.disabled)return;
+  ev.preventDefault();ev.stopPropagation();
+  if(b.dataset.kbtd){goTodo(b.dataset.kbtd);return;}
+  var r=b.closest('.pln-row');if(r)goPlan(r.dataset.plndd,r.dataset.plnk);},true);
+window.kblGoPlan=goPlan;window.kblGoTodo=goTodo;
 window.kblN=ncf;window.kblBeep=beep;window.kblBeeps=function(){return BEEPS;};window.kblRows=rows;window.kblNtf=sheetNtf;
 window.kblRev=sheetRev;window.kblRevRow=revRow;window.kblRevDay=revDay;window.kblRevStats=revAll;window.kblIsRev=isRev;
 var st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
 document.addEventListener('pointerdown',arm,{passive:true,capture:true});
-var tries=0,t=setInterval(function(){try{wrapPlan();}catch(e){}if((typeof window.ntfPlan==='function'&&window.ntfPlan.kbl)||++tries>200)clearInterval(t);},150);
+var tries=0,t=setInterval(function(){var ok=false;try{wrapPlan();}catch(e){}try{ok=wrapRows();}catch(e){}if((ok&&typeof window.ntfPlan==='function'&&window.ntfPlan.kbl)||++tries>200)clearInterval(t);},150);
 })();
