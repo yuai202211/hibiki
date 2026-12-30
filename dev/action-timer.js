@@ -143,10 +143,12 @@ function jumpFix(){try{var el=$id('kbx'),on=!!(el&&el.classList.contains('on')),
   else if(jf.dataset.kbs){delete jf.dataset.kbs;set(jf,'right','');set(jf,'bottom',(parseFloat(jl.style.bottom)+jl.offsetHeight+8)+'px');}
   set(jf,'visibility',none?'hidden':'');set(jl,'visibility',none?'hidden':'');}catch(e){}}
 function jumpWatch(){try{var jf=$id('jfBtn'),jl=$id('jlBtn');if(!jf||!jl||jf.dataset.kbw||typeof MutationObserver==='undefined')return;jf.dataset.kbw='1';var mo=new MutationObserver(function(){jumpFix();});mo.observe(jf,{attributes:true,attributeFilter:['style']});mo.observe(jl,{attributes:true,attributeFilter:['style']});}catch(e){}}
-/* c50.69：日記の上には何も出さない（本人「一番画面上に勝手に表示されるタイムボクシングがウザいから、一旦先にそれを消せ！」2026-12-30）。
-   残り時間と「✓ 完了」「▶ 次へ」は、タイムボクシングの画面の「今の箱」（dev/timer-home.js）にある */
-function paint(force){var el=host();if(!el)return;var L=list();
-  if(force||SIG!=='-'){SIG='-';el.innerHTML='';el.classList.remove('on');fit();}
+/* c50.69：日記の上にタイマーの行は出さない（本人「一番画面上に勝手に表示されるタイムボクシングがウザいから、一旦先にそれを消せ！」2026-12-30）。
+   残り時間と「✓ 完了」「▶ 次へ」は、タイムボクシングの画面の「今の箱」（dev/timer-home.js）にある。
+   c50.70：ここに出るのは、着いて5分・記録なしの時に1回だけ聞くカードだけ（本人 OK 2026-12-30） */
+function paint(force){var el=host();if(!el)return;var L=list(),h='';
+  try{if(typeof window.kbhAsk==='function')h=window.kbhAsk(Date.now())||'';}catch(e){}
+  if(force||h!==SIG){SIG=h;el.innerHTML=h;el.classList.toggle('on',!!h);fit();}
   return L;}
 function alertOf(L){var now=Date.now(),nc={off:0};try{if(typeof window.kblN==='function')nc=window.kblN();}catch(e){}
   L.forEach(function(T){var ph=phase(T,now)==='r'?'r':'g',k='kt|'+T.id+'|'+T.z+'|'+ph;   /* 知らせるのは予定の時刻に1回だけ。のばしたら、新しい時刻でまた1回 */
@@ -275,7 +277,7 @@ function setRow(){}
 
 function tick(){try{if(typeof state==='undefined'||!state||!state.entries)return;var L=paint(false)||[];keep(L);alertOf(L);fit();setRow();jumpWatch();}catch(e){}}
 window.kbxAct=function(id,a){var T=list().filter(function(o){return o.id===id;})[0];if(T)act(T,a);return !!T;};window.kbxFinish=finish;window.kbxNight=nightInfo;window.kbxNightCfg=sheetNight;window.kbxList=list;window.kbxStd=std;window.kbxPaint=function(){return paint(true);};window.kbxCfg=sheetCfg;window.kbxTick=tick;
-var VER='c50.69';
+var VER='c50.70';
 ['timer-stats','timer-link','timer-home'].forEach(function(f){try{var sp=document.createElement('script');sp.src='./dev/'+f+'.js?v='+VER;document.head.appendChild(sp);}catch(e){}});
 var boot=setInterval(function(){if(typeof recOpenOk!=='function'||typeof mutate!=='function'||typeof kindOf!=='function'||typeof openSub!=='function'||!document.querySelector('.app'))return;clearInterval(boot);
   tick();setInterval(tick,1000);try{var pg=$id('page');if(pg&&typeof MutationObserver!=='undefined')new MutationObserver(function(){setRow();}).observe(pg,{childList:true,subtree:true});}catch(e){}   /* 設定の画面が描き直されても、入口がすぐ戻る */

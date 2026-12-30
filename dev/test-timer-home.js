@@ -120,8 +120,22 @@ async function run(engine,name,opts){
  s=await page.evaluate(()=>[BOX().length,TRAY(),UB().includes('外した')]);assert.deepEqual(s,[3,['＋ 請求書を作る'],true]);
  await hit('#mgUndo .ub-u');assert.deepEqual(await page.evaluate(()=>[BOX().length,TRAY()]),[4,[]]);
  s=await page.evaluate(k=>[CLS(k.a),CLS('pF'),document.getElementById('khNext').textContent],{a:K['見積もりを送る']});
- assert.deepEqual(s,['box:▶ 始める,✕ 外す','fix:▶ 始める','次の箱　15:00見積もりを送る▶ 始める']);
+ assert.deepEqual(s,['box:▶ 始める,－30分,＋30分,✕ 外す','fix:▶ 始める','次の箱　15:00見積もりを送る▶ 始める']);
  await chk('placed');await shot('2-placed');
+ // a box that has not started can be made 30 minutes longer or shorter, but never into the box behind it (nothing is moved to make room)
+ const LEN=k=>page.evaluate(k=>{const x=state.plans[DAY][k],e=document.querySelector('#khGrid .kh-it[data-khk="'+k+'"]');return [x.hh,x.e,x.mm,e.style.gridRow.replace(/\s/g,''),[...e.querySelectorAll('[data-khm]')].map(b=>b.dataset.khm+(b.classList.contains('off')?':off':'')).join()];},k);
+ assert.deepEqual(await LEN(K['見積もりを送る']),['15:00','15:30',30,'31/32','-30:off,30:off']);
+ await hit('#khGrid .kh-it[data-khk="'+K['見積もりを送る']+'"] [data-khm="30"]');assert.deepEqual(await LEN(K['見積もりを送る']),['15:00','15:30',30,'31/32','-30:off,30:off'],'the next box is in the way');
+ await hit('#khGrid .kh-it[data-khk="'+K['DMを5通送る']+'"] [data-khm="30"]');assert.deepEqual((await LEN(K['DMを5通送る'])).slice(0,3),['15:30','16:00',30],'a plan with a set time is in the way');
+ assert.deepEqual(await LEN(K['出品文を直す']),['17:30','18:00',30,'36/37','-30:off,30']);
+ await hit('#khGrid .kh-it[data-khk="'+K['出品文を直す']+'"] [data-khm="30"]');assert.deepEqual(await LEN(K['出品文を直す']),['17:30','18:30',60,'36/38','-30,30']);
+ assert.match(await page.evaluate(k=>document.querySelector('#khGrid .kh-it[data-khk="'+k+'"] .nm small').textContent,K['出品文を直す']),/^17:30–18:30/);
+ await hit('#khGrid .kh-it[data-khk="'+K['出品文を直す']+'"] [data-khm="30"]');assert.deepEqual((await LEN(K['出品文を直す'])).slice(1,4),['19:00',90,'36/39']);
+ await chk('longer');await shot('2b-longer');
+ await hit('#khGrid .kh-it[data-khk="'+K['出品文を直す']+'"] [data-khm="-30"]');await hit('#khGrid .kh-it[data-khk="'+K['出品文を直す']+'"] [data-khm="-30"]');
+ assert.deepEqual(await LEN(K['出品文を直す']),['17:30','18:00',30,'36/37','-30:off,30']);
+ await hit('#khGrid .kh-it[data-khk="'+K['出品文を直す']+'"] [data-khm="-30"]');assert.deepEqual((await LEN(K['出品文を直す'])).slice(0,3),['17:30','18:00',30],'never shorter than 30 minutes');
+ assert.equal(await page.evaluate(()=>document.querySelectorAll('#khGrid .kh-it.fix [data-khm]').length),0,'a plan with a set time has no length buttons');
  // 3) start the box: nothing appears above the diary; the running box sits on top of this page with a countdown and two buttons only
  await hit('#khNext [data-khgo]');
  s=await page.evaluate(k=>{const L=kbxList(),T=L[0]||{},el=document.getElementById('kbx'),R=[...document.querySelectorAll('#khNext .kh-run')],r=R[0];
@@ -147,11 +161,26 @@ async function run(engine,name,opts){
  assert.deepEqual({aEnd:s.aEnd,f:s.f,cut:s.cut,aDone:s.aDone,tray:s.tray,n:s.n,nm:s.nm,td:s.td,a:s.a,b:s.b,sheet:s.sheet},{aEnd:true,f:'stop',cut:1,aDone:false,tray:['＋ 見積もりを送る'],n:1,nm:'📅 DMを5通送る',td:TB,a:'cut:',b:'run:',sheet:false});
  assert.match(s.ub,/見積もりを送る を途中で切った（残りは「やる事」に戻した）　→ ▶ DMを5通送る を始めた/);
  await chk('cut');await shot('5-cut-next');
- // one undo takes both steps back
- await hit('#mgUndo .ub-u');await rp();
+ // the cut work is asked about once, without stopping the next box: later today / tomorrow
+ const CONT=()=>page.evaluate(()=>{const c=document.querySelector('#khNext .kh-cont');if(!c)return null;const r=c.getBoundingClientRect(),bad=[];c.querySelectorAll('small,b,button').forEach(x=>{const q=x.getBoundingClientRect();if(q.left<r.left-0.5||q.right>r.right+0.5||q.top<r.top-0.5||q.bottom>r.bottom+0.5||x.scrollWidth>x.clientWidth+1)bad.push(x.textContent.slice(0,6));});
+   c.querySelectorAll('button').forEach(b=>{if(b.getBoundingClientRect().height<43.5)bad.push('low');});const run=document.querySelector('#khNext .kh-run').getBoundingClientRect();if(r.top<run.bottom-0.5)bad.push('over-run');
+   return {t:c.textContent,btn:[...c.querySelectorAll('button')].map(b=>b.dataset.khn).join(),bad};});
+ assert.deepEqual(await CONT(),{t:'途中で切った見積もりを送る の続きは？今日また入れる明日へ',btn:'t,m',bad:[]});
+ // one undo takes both steps back (and the question leaves with it)
+ await hit('#mgUndo .ub-u');await rp();assert.equal(await CONT(),null);
  s=await page.evaluate(k=>{const L=kbxList(),P=state.plans[DAY],E=state.entries[DAY];return {ids:L.map(T=>T.id).join(),aOpen:!E[P[k.a].rk].e,f:state.tbox[k.id].f||'',cut:P[k.a].cut||0,bDone:P[k.b].done,bRk:P[k.b].rk||'',tray:TRAY(),a:CLS(k.a),b:CLS(k.b)};},{a:K['見積もりを送る'],b:K['DMを5通送る'],id:idA});
- assert.deepEqual(s,{ids:idA,aOpen:true,f:'',cut:0,bDone:false,bRk:'',tray:[],a:'run:',b:'box:▶ 始める,✕ 外す'});
+ assert.deepEqual(s,{ids:idA,aOpen:true,f:'',cut:0,bDone:false,bRk:'',tray:[],a:'run:',b:'box:▶ 始める,－30分,＋30分,✕ 外す'});
  s=await cutNext();assert.deepEqual([s.f,s.cut,s.n,s.nm,s.a,s.b],['stop',1,1,'📅 DMを5通送る','cut:','run:']);
+ assert.equal((await CONT()).t,'途中で切った見積もりを送る の続きは？今日また入れる明日へ');
+ await hit('#khNext [data-khn="t"]');
+ s=await page.evaluate(()=>({b:BOX().filter(x=>!x.done).map(x=>x.t+'@'+x.hh+'-'+x.e+'/'+x.mm).join(),n:BOX().filter(x=>x.t==='見積もりを送る').length,tray:TRAY(),run:kbxList().length,ub:UB(),cont:!!document.querySelector('.kh-cont')}));
+ assert.deepEqual({b:s.b,n:s.n,tray:s.tray,run:s.run,cont:s.cont},{b:'請求書を作る@17:00-17:30/30,出品文を直す@17:30-18:00/30,見積もりを送る@18:00-18:30/30',n:2,tray:[],run:1,cont:false});assert.match(s.ub,/今日 18:00 に入れた：見積もりを送る/);
+ await chk('again today');await shot('5b-again-today');
+ await hit('#mgUndo .ub-u');assert.deepEqual(await page.evaluate(()=>[BOX().filter(x=>!x.del&&x.t==='見積もりを送る').length,TRAY(),!!document.querySelector('.kh-cont')]),[1,['＋ 見積もりを送る'],true]);
+ await hit('#khNext [data-khn="m"]');
+ s=await page.evaluate(()=>({b:BOX('2026-12-29').map(x=>x.t+'@'+x.hh+'-'+x.e+'/'+x.td).join(),tray:TRAY(),ub:UB(),cont:!!document.querySelector('.kh-cont')}));
+ assert.deepEqual({b:s.b,tray:s.tray,cont:s.cont},{b:'見積もりを送る@09:00-09:30/'+TA,tray:[],cont:false});assert.match(s.ub,/明日 09:00 に入れた：見積もりを送る/);
+ await hit('#mgUndo .ub-u');assert.deepEqual(await page.evaluate(()=>[BOX('2026-12-29').length,TRAY(),!!document.querySelector('.kh-cont')]),[0,['＋ 見積もりを送る'],true]);
  // 5) "done" finishes the to-do as well; the next box is far away, so nothing starts by itself
  await at('2026-12-28T15:50:00');await rp();
  const idB=await page.evaluate(()=>kbxList()[0].id);
@@ -159,6 +188,7 @@ async function run(engine,name,opts){
  s=await page.evaluate(k=>({bDone:tdDone(Object.assign({id:k.tb},state.todos[k.tb])),f:state.tbox[k.id].f,n:kbxList().length,strip:document.getElementById('kbx').classList.contains('on'),b:CLS(k.b),tray:TRAY(),next:document.getElementById('khNext').textContent,ub:UB()}),{b:K['DMを5通送る'],id:idB,tb:TB});
  assert.deepEqual({bDone:s.bDone,f:s.f,n:s.n,strip:s.strip,b:s.b,tray:s.tray,next:s.next},{bDone:true,f:'done',n:0,strip:false,b:'done:',tray:['＋ 見積もりを送る'],next:'次の箱　17:00請求書を作る▶ 始める'});
  assert.match(s.ub,/DMを5通送る 完了/);assert.ok(!s.ub.includes('→'));
+ assert.equal(await CONT(),null,'the question does not outlive the next step');
  await chk('done');await shot('6-done');
  // 6) another day: tomorrow's boxes can be set the night before; a day that has passed takes none
  await hit('.kh-d[data-khd="2026-12-29"]');
@@ -166,7 +196,7 @@ async function run(engine,name,opts){
  assert.deepEqual(s,['2026-12-29','29',0,false,'やる事（押すと 09:00 に入る）']);
  await hit('#khTds [data-khtd="'+TA+'"]');
  s=await page.evaluate(()=>{const b=BOX('2026-12-29');return [b.map(x=>x.t+'@'+x.hh+'-'+x.e).join(),[...document.querySelectorAll('#khGrid .kh-it button')].map(x=>x.textContent).join(),TRAY()];});
- assert.deepEqual(s,['見積もりを送る@09:00-09:30','✕ 外す',[]]);await chk('tomorrow');await shot('7-tomorrow');
+ assert.deepEqual(s,['見積もりを送る@09:00-09:30','－30分,＋30分,✕ 外す',[]]);await chk('tomorrow');await shot('7-tomorrow');
  await hit('[data-khw="7"]');assert.deepEqual(await page.evaluate(()=>[kbhDay(),document.querySelector('.kh-wh b').textContent]),['2027-01-05','1月']);
  await hit('[data-khw="0"]');assert.deepEqual(await page.evaluate(()=>[kbhDay(),TRAY()]),['2026-12-28',[]]);
  await hit('.kh-d[data-khd="2026-12-27"]');
@@ -174,7 +204,7 @@ async function run(engine,name,opts){
  await hit('[data-khw="0"]');
  // 7) the settings live behind one named button
  await bump();await page.click('#khSet');await page.waitForSelector('#sheet2 [data-kh="cfg"]');
- assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#sheet2 .kh-btn b')].map(x=>x.textContent)),['標準時間を決める','夜の時刻を決める','時間の知らせ','収益活動','数字を見る','会議用にコピー']);
+ assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#sheet2 .kh-btn b')].map(x=>x.textContent)),['標準時間を決める','夜の時刻を決める','時間の知らせ','収益活動','着いた時に聞く','数字を見る','会議用にコピー']);
  s=await page.evaluate(()=>{const S=document.getElementById('sheet2').getBoundingClientRect(),bad=[];document.querySelectorAll('#sheet2 .kh-btn,#sheet2 .kh-btn b,#sheet2 .kh-btn small').forEach(x=>{const r=x.getBoundingClientRect();if(r.left<S.left-0.5||r.right>S.right+0.5||x.scrollWidth>x.clientWidth+1)bad.push(x.textContent.slice(0,8));});return bad;});assert.deepEqual(s,[]);
  await shot('8-settings');
  await bump();await page.evaluate(()=>document.querySelector('#sheet2 [data-kh="cfg"]').click());await page.waitForSelector('#kbCfgL');await page.evaluate(()=>closeSub());await page.waitForFunction(()=>!document.getElementById('ovl2').classList.contains('open'));

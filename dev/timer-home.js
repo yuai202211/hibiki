@@ -2,9 +2,12 @@
 // A box is a plan (state.plans) with tb:1 and td:<to-do id>, so the plan list, alerts and sync already know it.
 // Hard boxes: when the time is up the box is finished or cut, and the next box starts. Nothing is extended, no reason is asked.
 // c50.69: no strip above the diary. The running box sits on top of this page with a countdown and the two buttons.
+// c50.70: three ways in (a to-do, the button of the bottom row, a card five minutes after arriving somewhere with nothing recorded).
+//   A box enters at 30 minutes; a box that has not started can be made 30 minutes longer or shorter, never into the next box.
+//   After a box is cut, one card asks where the rest goes (later today / tomorrow); unanswered, it stays in the to-do list.
 (function(){
 'use strict';
-var MODE='kbt',tm=null,D='',SEL=-1,SIG='',JUMP=true;
+var MODE='kbt',tm=null,D='',SEL=-1,SIG='',JUMP=true,WAIT=5,KEEP=60,CONT=null;
 var WD=['日','月','火','水','木','金','土'];
 function $id(i){return document.getElementById(i);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -35,7 +38,7 @@ var F='-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans","Yu Got
 var CSS='#navTimer span{font-size:9px;line-height:1.1;letter-spacing:-.2px;white-space:nowrap;text-align:center}'+
 '.page-head.kh-head{background:#0b0b0b;color:#fff;border-bottom:1px solid #2c2c2c}.kh-head .bk{color:#b3b3b3}.kh-head .tt{color:#fff;letter-spacing:.04em}'+
 '.page-body.kh-body{display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;gap:8px;padding:8px 10px;background:#0b0b0b;color:#fff;font-family:'+F+'}'+
-'.kh-body button{font-family:inherit}'+
+'.kh-body button,.kh-ask button{font-family:inherit}'+
 '.kh-set{flex:0 0 auto;min-height:36px;border:1px solid #5e5e5e;border-radius:4px;background:transparent;color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:6px 10px;white-space:nowrap}'+
 '.kh-wh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.kh-wh b{flex:1 1 auto;font-size:17px;font-weight:700;color:#fff;text-align:left;white-space:nowrap;letter-spacing:.04em}'+
 '.kh-wh button{flex:0 0 auto;min-height:34px;border:1px solid #2c2c2c;border-radius:4px;background:transparent;color:#d1d1d1;font-size:12px;font-weight:700;padding:5px 9px;white-space:nowrap}'+
@@ -72,12 +75,23 @@ var CSS='#navTimer span{font-size:9px;line-height:1.1;letter-spacing:-.2px;white
 '.kh-tds{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:96px;overflow-y:auto}'+
 '.kh-td{min-height:40px;max-width:100%;border:1px solid #5e5e5e;border-radius:4px;background:transparent;color:#fff;font-size:13px;font-weight:700;padding:6px 10px;text-align:left;overflow-wrap:anywhere}'+
 '.kh-td:disabled{opacity:.5}.kh-none{font-size:12.5px;font-weight:500;color:#878787;padding:6px 0;text-align:left}'+
+'.kh-it [data-khm]{background:transparent;color:#fff;border:1px solid #5e5e5e}.kh-it [data-khm].off{color:#5e5e5e;border-color:#2c2c2c}'+
+'#khOff:empty{display:none}.kh-off{display:flex;align-items:center;gap:8px;background:#111;border:1px solid #2c2c2c;border-radius:6px;padding:6px 10px}.kh-off span{flex:1;min-width:0;font-size:12.5px;font-weight:500;color:#b3b3b3;text-align:left;overflow-wrap:anywhere}'+
+'.kh-off button{flex:0 0 auto;min-height:40px;border:1px solid #878787;border-radius:4px;background:transparent;color:#fff;font-size:13px;font-weight:700;padding:4px 12px;white-space:nowrap}'+
+'.kh-cont{background:#111;border:1px solid #2c2c2c;border-radius:6px;padding:9px 12px 10px}.kh-run+.kh-cont,.kh-nx+.kh-cont{margin-top:6px}.kh-cont small{display:block;font-size:11.5px;font-weight:500;color:#b3b3b3;letter-spacing:.06em;text-align:left}'+
+'.kh-cont b{display:block;font-size:15px;font-weight:700;line-height:1.35;margin:2px 0 8px;text-align:left;overflow-wrap:anywhere}'+
+'.kh-ask{background:#0b0b0b;border:1px solid #2c2c2c;border-radius:6px;padding:10px 12px 12px;color:#fff;text-align:left;box-sizing:border-box;min-width:0;font-family:'+F+'}'+
+'.kh-ask small{display:block;font-size:12px;font-weight:500;color:#b3b3b3;letter-spacing:.04em;overflow-wrap:anywhere}.kh-ask b{display:block;font-size:17px;font-weight:700;line-height:1.35;margin:3px 0 10px;letter-spacing:.02em}'+
+'.kh-p3{display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:14px;border-radius:4px;background:transparent;color:#b3b3b3;border:1px solid #444;font-size:14px;font-weight:700;letter-spacing:.04em;white-space:nowrap;padding:4px 6px}'+
+'.kh-pl{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.kh-pl span{flex:1;min-width:0;font-size:14px;font-weight:700;text-align:left;overflow-wrap:anywhere}'+
+'.kh-pl button{flex:0 0 auto;min-height:40px;border:1px solid #0b0b0b;border-radius:4px;background:#fff;color:#0b0b0b;font:inherit;font-size:13px;font-weight:700;padding:6px 12px;white-space:nowrap}'+
+'.kh-todo{display:block;width:100%;box-sizing:border-box;min-height:46px;margin:0 0 10px;border:1px solid #0b0b0b;border-radius:6px;background:#0b0b0b;color:#fff;font:inherit;font-size:15px;font-weight:700;letter-spacing:.04em;white-space:nowrap;padding:6px 10px}'+
 '.kh-new{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);margin-top:10px;resize:none;overflow:hidden;min-height:46px}'+
 '.kh-btn{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:54px;padding:8px 12px;margin-top:6px;border:0;border-radius:6px;background:#0b0b0b;font:inherit;color:#fff;text-align:left}'+
 '.kh-btn .ic{flex:0 0 auto;font-size:22px;width:30px;text-align:center}.kh-btn .tx{flex:1;min-width:0}.kh-btn .tx b{display:block;font-size:14.5px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}'+
 '.kh-btn .tx small{display:block;font-size:11.5px;font-weight:500;color:#b3b3b3;line-height:1.4;overflow-wrap:anywhere}';
 var BTN=[['cfg','⏱','標準時間を決める','行動ボタンごとの時間'],['night','🌙','夜の時刻を決める','PCを閉じる・作業終了・就寝・起床'],['ntf','🔔','時間の知らせ','予定の時間に1回だけ・音'],
-  ['rev','💰','収益活動','今日の実績・1日の目標・数える行動'],['ana','📊','数字を見る','予定と実績・超過・前の期間との比較'],['copy','📋','会議用にコピー','この7日の項目と数字だけ。日記の本文は入らない']];
+  ['rev','💰','収益活動','今日の実績・1日の目標・数える行動'],['ask','📍','着いた時に聞く','「この場所では聞かない」にした場所を戻す'],['ana','📊','数字を見る','予定と実績・超過・前の期間との比較'],['copy','📋','会議用にコピー','この7日の項目と数字だけ。日記の本文は入らない']];
 
 function weekHtml(){var t=todayStr(),o=dobj(D),s=addDays(D,-o.getDay()),h='<div class="kh-wh"><b>'+(o.getMonth()+1)+'月</b><button type="button" data-khw="-7">‹ 前の週</button><button type="button" data-khw="0">今日</button><button type="button" data-khw="7">次の週 ›</button></div><div class="kh-wd">';
   for(var i=0;i<7;i++){var d=addDays(s,i);h+='<button type="button" class="kh-d'+(d===t?' on':'')+(d===D?' sel':'')+'" data-khd="'+d+'" aria-pressed="'+(d===D)+'"><small>'+WD[i]+'</small><b>'+Number(d.slice(8,10))+'</b></button>';}
@@ -94,18 +108,24 @@ function runHtml(){var R=running(),now=Date.now();
 function tickRun(){var R=running(),now=Date.now();R.forEach(function(T){var row=document.querySelector('#khNext .kh-run[data-kb="'+T.id+'"]');if(!row)return;var rem=T.z-now,over=rem<=0;
     if(row.classList.contains('r')!==over)row.classList.toggle('r',over);var c=row.querySelector('[data-khc]'),b=row.querySelector('[data-khb]'),l=row.querySelector('[data-khl]'),v=(over?'+':'')+mmss(rem),lb=over?'超過':'残り';
     if(c&&c.textContent!==v)c.textContent=v;if(l&&l.textContent!==lb)l.textContent=lb;if(b)b.style.width=leftOf(T,now)+'%';});}
-function nextHtml(){var rh=runHtml();if(rh)return rh;if(D!==todayStr())return '';var nx=nextBox(D);if(!nx)return '';
+/* 切った仕事の続きを聞く1枚（本人 2026-12-30「終わってない仕事をボタンを押す形で質問したい」）。次の箱は止めない。押さなければ「やる事」に残る */
+function contHtml(){if(!CONT)return '';var x=(state.todos||{})[CONT.td],ok=!!(x&&!x.del&&CONT.day===todayStr()&&!boxed()[CONT.td]);
+  if(ok){try{ok=tdOpen().some(function(o){return o.id===CONT.td;});}catch(e){}}
+  if(!ok){CONT=null;return '';}
+  return '<div class="kh-cont" data-khcont="'+esc(CONT.td)+'"><small>途中で切った</small><b>'+esc(x.t)+' の続きは？</b><div class="kh-two"><button type="button" class="kh-p1" data-khn="t">今日また入れる</button><button type="button" class="kh-p2" data-khn="m">明日へ</button></div></div>';}
+function nextHtml(){return headHtml()+contHtml();}
+function headHtml(){var rh=runHtml();if(rh)return rh;if(D!==todayStr())return '';var nx=nextBox(D);if(!nx)return '';
   return '<div class="kh-nx"><span class="nm"><small>次の箱　'+hmOf(nx.a)+(nx.a<nowM()?'（時刻を過ぎた）':'')+'</small>'+esc(nx.x.t)+'</span><button type="button" class="kh-go" data-khgo="'+esc(nx.k)+'">▶ 始める</button></div>';}
-function itemHtml(it,N){var x=it.x,t=todayStr(),odd=(it.a%30)||(it.m%30),ic={run:'▶ ',done:'✓ ',cut:'⏭ ',fix:'📅 ',box:''}[it.st],tail={run:'今やっている',cut:'途中で切った',fix:'',done:'',box:''}[it.st];
+function itemHtml(it,N,O){var x=it.x,t=todayStr(),odd=(it.a%30)||(it.m%30)||(it.st==='box'&&it.m!==30),grow=!!(O&&it.s1<48&&!O[it.s1]&&it.m+30<=720),ic={run:'▶ ',done:'✓ ',cut:'⏭ ',fix:'📅 ',box:''}[it.st],tail={run:'今やっている',cut:'途中で切った',fix:'',done:'',box:''}[it.st];
   var sub=(odd?hmOf(it.a)+'–'+hmOf(it.a+it.m):'')+(tail?(odd?'・':'')+tail:''),can=(it.st==='box'||it.st==='fix');
   return '<div class="kh-it '+it.st+'" data-khk="'+esc(it.k)+'" style="grid-row:'+(it.s0+1)+'/'+(it.s1+1)+';grid-column:'+(N>1?(2+it.ln):'2/-1')+'"><span class="nm">'+ic+esc(x.t)+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+
-    ((can&&D===t)?'<button type="button" data-khgo="'+esc(it.k)+'">▶ 始める</button>':'')+((it.st==='box'&&D>=t)?'<button type="button" data-khrm="'+esc(it.k)+'">✕ 外す</button>':'')+'</div>';}
+    ((can&&D===t)?'<button type="button" data-khgo="'+esc(it.k)+'">▶ 始める</button>':'')+((it.st==='box'&&D>=t)?'<button type="button" data-khm="-30" data-khmk="'+esc(it.k)+'"'+(it.m<=30?' class="off"':'')+'>－30分</button><button type="button" data-khm="30" data-khmk="'+esc(it.k)+'"'+(grow?'':' class="off"')+'>＋30分</button><button type="button" data-khrm="'+esc(it.k)+'">✕ 外す</button>':'')+'</div>';}
 function gridHtml(L,N){var t=todayStr(),st=first(D),O=occ(L),nm=nowM(),cur=Math.floor(nm/30),h='';
   for(var i=0;i<48;i++){var r=i+1;
     if(i%2===0)h+='<div class="kh-hr" style="grid-row:'+r+'/span 2">'+(i/2)+':00</div>';
     h+='<div class="kh-ln'+(i%2===0?' h':'')+'" data-khl="'+i+'" style="grid-row:'+r+';grid-column:2/-1"></div>';
     if(!O[i]&&st>=0&&i>=st)h+='<button type="button" class="kh-free'+(SEL===i?' sel':'')+'" data-khs="'+i+'" aria-pressed="'+(SEL===i)+'" aria-label="'+hmOf(i*30)+' の空き" style="grid-row:'+r+';grid-column:2/-1">'+(SEL===i?'＋ ここに入れる（'+hmOf(i*30)+'）':'')+'</button>';}
-  h+=L.map(function(it){return itemHtml(it,N);}).join('');
+  h+=L.map(function(it){return itemHtml(it,N,O);}).join('');
   if(D===t)h+='<div class="kh-nowc" id="khNow" style="grid-row:'+(cur+1)+'"><i style="top:'+Math.round((nm%30)/30*100)+'%"></i></div>';
   return h;}
 function trayHtml(T,tg){if(!T.length)return '<div class="kh-none">やる事は無い。「＋ 足す」で足せる。</div>';
@@ -113,9 +133,9 @@ function trayHtml(T,tg){if(!T.length)return '<div class="kh-none">やる事は�
 function isOpen(){var p=$id('page');try{return !!(p&&p.classList.contains('open')&&pageMode===MODE&&$id('khGrid'));}catch(e){return false;}}
 function paint(force){if(!isOpen())return;if(!D)D=todayStr();
   var L=items(D),N=lanes(L),T=tray(),tg=target(L),run=running().map(function(r){return r.id;}).join(',');
-  var sig=[D,SEL,nowM(),run,tg,N,L.map(function(it){return it.k+'|'+it.a+'|'+it.m+'|'+it.st+'|'+it.x.t;}).join(';'),T.map(function(x){return x.id+'|'+x.t;}).join(';')].join('#');
+  var sig=[D,SEL,nowM(),run,tg,N,L.map(function(it){return it.k+'|'+it.a+'|'+it.m+'|'+it.st+'|'+it.x.t;}).join(';'),T.map(function(x){return x.id+'|'+x.t;}).join(';'),CONT?CONT.td:'',offKey()].join('#');
   if(!force&&sig===SIG)return;SIG=sig;
-  var g=$id('khGrid');$id('khWk').innerHTML=weekHtml();$id('khNext').innerHTML=nextHtml();
+  var g=$id('khGrid');$id('khOff').innerHTML=offHtml();$id('khWk').innerHTML=weekHtml();$id('khNext').innerHTML=nextHtml();
   g.style.gridTemplateColumns='44px repeat('+N+',minmax(0,1fr))';g.innerHTML=gridHtml(L,N);
   $id('khTl').textContent=tg<0?(first(D)<0?'過ぎた日には入れられない':'この日はもう空きが無い'):'やる事（押すと '+hmOf(tg*30)+' に入る）';
   $id('khTds').innerHTML=trayHtml(T,tg);
@@ -125,6 +145,19 @@ function put(id,nameIfNew){var x=(state.todos||{})[id];if(!x||x.del)return;var L
   mutate(function(){state.plans=state.plans||{};state.plans[d]=state.plans[d]||{};state.plans[d][nk]={t:String(x.t||''),hh:hh,pl:'',mm:30,e:hmOf(i*30+30),done:false,tb:1,td:id,ts:Date.now()};});
   SEL=-1;try{plnAfter();}catch(e){}paint(true);
   undoBar('📦 '+hh+' に入れた：'+String(x.t||''),function(){mutate(function(){state.plans[d][nk]={del:1,ts:Date.now()};if(nameIfNew){var o=(state.todos||{})[id];if(o)state.todos[id]={del:1,ts:Date.now()};}});try{plnAfter();}catch(e){}paint(true);});}
+/* 箱の長さ：まだ始めていない箱だけ、30分ずつ。後ろに箱がある時は伸ばせない（区切りが無くなるので、後ろの箱は動かさない） */
+function resize(k,dl){var d=D,x=plan(d,k);if(!x||x.del||!x.tb||x.done||d<todayStr())return;var L=items(d),it=L.filter(function(o){return o.k===k;})[0];if(!it||it.st!=='box')return;
+  var m=it.m+dl;if(m<30){tip('30分より短くは出来ない');return;}
+  if(dl>0){if(it.s1>=48||m>720){tip('これ以上は伸ばせない');return;}if(occ(L)[it.s1]){tip('後ろに箱があるので伸ばせない（時間で区切る）');return;}}
+  mutate(function(){x.mm=m;x.e=hmOf(it.a+m);x.ts=Math.max(Date.now(),(Number(x.ts)||0)+1);});try{plnAfter();}catch(e){}paint(true);}
+/* 切った仕事の続き：今日の次の空き／明日の最初の空きに、30分の箱を1つ入れる（時刻は聞かない） */
+function slotOf(d){var t=todayStr(),st=d<t?-1:(d===t?Math.floor(nowM()/30)+1:18);if(st<0)return -1;var O=occ(items(d));for(var i=st;i<48;i++)if(!O[i])return i;return -1;}
+function cont(w){var C=CONT;if(!C)return;var x=(state.todos||{})[C.td];if(!x||x.del){CONT=null;return paint(true);}
+  var t=todayStr(),d=w==='m'?addDays(t,1):t,i=slotOf(d);if(i<0){tip(d===t?'今日はもう空きが無い（「明日へ」なら入る）':'明日はもう空きが無い（「やる事」に残してある）');return;}
+  var hh=hmOf(i*30),nk=String(Date.now())+Math.floor(Math.random()*1e4);
+  mutate(function(){state.plans=state.plans||{};state.plans[d]=state.plans[d]||{};state.plans[d][nk]={t:String(x.t||''),hh:hh,pl:'',mm:30,e:hmOf(i*30+30),done:false,tb:1,td:C.td,ts:Date.now()};});
+  CONT=null;try{plnAfter();}catch(e){}paint(true);
+  undoBar('📦 '+(d===t?'今日 ':'明日 ')+hh+' に入れた：'+String(x.t||''),function(){mutate(function(){state.plans[d][nk]={del:1,ts:Date.now()};});CONT=C;try{plnAfter();}catch(e){}paint(true);});}
 function drop(k){var d=D,x=plan(d,k);if(!x||x.del||!x.tb||x.done)return;var old=JSON.parse(JSON.stringify(x));
   mutate(function(){state.plans[d][k]={del:1,ts:Date.now()};});try{plnAfter();}catch(e){}paint(true);
   undoBar('↩ 外した：'+String(old.t||'')+'（やる事に戻した）',function(){mutate(function(){state.plans[d][k]=Object.assign({},old,{ts:Date.now()});});try{plnAfter();}catch(e){}paint(true);});}
@@ -136,9 +169,10 @@ function step(T,how){var d=T.d,pk=T.en&&T.en.plk,P=pk?plan(d,pk):null,isBox=!!(P
   if(cut&&isBox)mutate(function(){P.cut=1;P.ts=Math.max(Date.now(),(Number(P.ts)||0)+1);});
   if(isBox&&d===todayStr()&&!running().length){nx=nextBox(d);if(nx&&nx.a>nowM()+10)nx=null;}
   if(nx){try{g=kblGoPlan(d,nx.k,true);}catch(e){}}
+  CONT=(cut&&isBox&&P.td&&(state.todos||{})[P.td]&&!(state.todos[P.td].del))?{td:P.td,day:d}:null;
   try{plnAfter();}catch(e){}paint(true);
   var nm=nameOf(T),msg=(cut?'⏭ '+nm+' を途中で切った'+((isBox&&P.td)?'（残りは「やる事」に戻した）':''):'✓ '+nm+' 完了')+((g&&nx)?'　→ ▶ '+String(nx.x.t||'')+' を始めた':'');
-  try{undoBar(msg,function(){try{if(g&&g.back)g.back();}catch(e){}
+  try{undoBar(msg,function(){CONT=null;try{if(g&&g.back)g.back();}catch(e){}
     if(cut&&isBox)mutate(function(){var Q=plan(d,pk);if(Q&&!Q.del){delete Q.cut;Q.ts=Math.max(Date.now(),(Number(Q.ts)||0)+1);}});
     try{if(b1)b1();}catch(e){}try{plnAfter();}catch(e){}paint(true);});}catch(e){}}
 function sheetAdd(){var L=items(D),i=target(L);
@@ -152,10 +186,41 @@ function sheetAdd(){var L=items(D),i=target(L);
 function copy(t){var ok=function(){tip('📋 コピーした（AIとの会議に貼れる）');},old=function(){try{var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok();}catch(e){tip('コピーできなかった');}};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,old);else old();}catch(e){old();}}
 function act(a){try{
-  if(a==='cfg')return kbxCfg();if(a==='night')return kbxNightCfg();if(a==='ntf')return kblNtf();if(a==='rev')return kblRev();
+  if(a==='ask')return sheetAsk();if(a==='cfg')return kbxCfg();if(a==='night')return kbxNightCfg();if(a==='ntf')return kblNtf();if(a==='rev')return kblRev();
   if(a==='copy'){var t=todayStr();return copy(kbsText({s:addDays(t,-6),e:addDays(t,1)}));}
   if(a==='ana'){try{var o=Object.assign({},anaOpenGet());o.kbs=1;anaOpenSet(o);}catch(e){}closePage();openAnaPage();setTimeout(function(){try{var s=document.querySelector('#page .kbs-sec');if(s)s.scrollIntoView({block:'start'});}catch(e){}},80);}
   }catch(e){tip('開けなかった');}}
+/* ───── 着いたら聞く：着いて5分、何も記録が無い時に1回だけ「タイムボクシングを設定する？」（自宅も入れて全部の場所・本人 2026-12-30）。
+   聞かないのは、今日の箱をもう並べてある時と、箱が動いている最中だけ。「この場所では聞かない」は、直後の元に戻す／この画面の一番上の1行／設定の一覧 の3か所で戻せる ───── */
+function K(){return (typeof state!=='undefined'&&state&&state.kbx&&typeof state.kbx==='object')?state.kbx:{};}
+function ksave(p){mutate(function(){var o=K();state.kbx=Object.assign({},o,p,{ts:Math.max(Date.now(),(Number(o.ts)||0)+1)});});try{if(typeof ntfReplan==='function')ntfReplan(false);}catch(e){}}
+function stay(){var t=todayStr(),E=(state.entries||{})[t]||{},b=null,bk='';
+  Object.keys(E).forEach(function(k){var x=E[k];if(!x||x.del||!x.s||x.e)return;var ok=false;try{ok=recOpenOk(t,x);}catch(e){}if(!ok)return;if(!b||String(x.s)>String(b.s)){b=x;bk=k;}});
+  if(!b||b.mv||b.pln||b.plk)return null;var p=String(b.p||'').trim();return p?{k:bk,x:b,d:t,p:p}:null;}   /* 今開いている記録のうち一番あとに始めた物が、場所だけの記録（滞在）の時 */
+function askInfo(){var S=null;try{S=stay();}catch(e){}if(!S)return null;var x=S.x;
+  if(x.k||(Array.isArray(x.acts)&&x.acts.some(function(a){return !!a;})))return null;   /* もう何か記録してある */
+  var C=K();if((C.ask||{}).k===S.k||(C.nop||{})[S.p])return null;
+  if(running().length||items(S.d).some(function(it){return it.st==='box';}))return null;
+  return {k:S.k,p:S.p,s:String(x.s),at:dobj(S.d).getTime()+(minOf(x.s)+WAIT)*60000};}
+function askHtml(now){var A=askInfo();if(!A)return '';var el=(now||Date.now())-A.at;if(el<0||el>(KEEP-WAIT)*60000)return '';
+  return '<div class="kh-ask" data-khask="'+esc(A.k)+'"><small>📍 '+esc(A.s)+' 到着（'+esc(A.p)+'）</small><b>タイムボクシングを設定する？</b>'+
+    '<div class="kh-two"><button type="button" class="kh-p1" data-khq="y">✓ はい</button><button type="button" class="kh-p2" data-khq="l">今はいい</button></div>'+
+    '<button type="button" class="kh-p3" data-khq="n">この場所では聞かない</button></div>';}
+function repaint(){try{kbxPaint();}catch(e){}paint(true);}
+function answer(a){var A=askInfo();if(!A)return;
+  if(a==='y'){ksave({ask:{k:A.k,a:'y'}});repaint();try{navGo(open);}catch(e){}return;}
+  if(a==='l'){ksave({ask:{k:A.k,a:'l'}});repaint();return;}
+  var n1=Object.assign({},K().nop||{});n1[A.p]=1;ksave({ask:{k:A.k,a:'n'},nop:n1});repaint();
+  try{undoBar('📍 この場所では聞かない：'+A.p,function(){var n2=Object.assign({},K().nop||{});delete n2[A.p];ksave({ask:null,nop:n2});repaint();});}catch(e){}}
+function askOn(p){var n=Object.assign({},K().nop||{});if(!n[p])return;delete n[p];var S=null,o={nop:n};try{S=stay();}catch(e){}if(S&&S.p===p&&(K().ask||{}).k===S.k&&(K().ask||{}).a==='n')o.ask=null;ksave(o);repaint();}
+function offKey(){var S=null;try{S=stay();}catch(e){}return (S&&(K().nop||{})[S.p])?S.p:'';}
+function offHtml(){var p=offKey();return p?'<div class="kh-off"><span>📍 ここでは聞かない設定中（'+esc(p)+'）</span><button type="button" data-khon="1">また聞く</button></div>':'';}
+function sheetAsk(){var draw=function(){var L=Object.keys(K().nop||{}).filter(function(p){return (K().nop||{})[p];}).sort();
+    openSub('<div class="sh-time"><span>📍 着いた時に聞く</span></div><div class="sh-note" style="text-align:left">着いて'+WAIT+'分、何も記録が無い時に「タイムボクシングを設定する？」と1回聞く。「この場所では聞かない」を押した場所は、ここで戻せる。</div>'+
+      '<div id="khPl">'+(L.length?L.map(function(p,i){return '<div class="kh-pl"><span>'+esc(p)+'</span><button type="button" data-khpl="'+i+'">↩ また聞く</button></div>';}).join(''):'<div class="kh-none" style="color:#6a7080">聞かない場所は、まだ無い。</div>')+'</div>'+
+      '<div class="sh-btns" style="margin-top:12px"><button class="savebtn" id="khPlNo">閉じる</button></div>',null);
+    $id('sheet2').querySelectorAll('[data-khpl]').forEach(function(b){b.onclick=function(){askOn(L[Number(b.dataset.khpl)]);draw();};});
+    $id('khPlNo').onclick=function(){closeSub();};};draw();}
 function sheetSet(){openSub('<div class="sh-time"><span>⚙ タイムボクシングの設定</span></div>'+BTN.map(function(b){return '<button type="button" class="kh-btn" data-kh="'+b[0]+'"><span class="ic">'+b[1]+'</span><span class="tx"><b>'+b[2]+'</b><small>'+b[3]+'</small></span></button>';}).join('')+
     '<div class="sh-btns" style="margin-top:12px"><button class="savebtn" id="khSetNo">閉じる</button></div>',null);
   var S=$id('sheet2');S.querySelectorAll('[data-kh]').forEach(function(b){b.onclick=function(){var a=b.dataset.kh;closeSub();setTimeout(function(){act(a);},a==='copy'?0:60);};});$id('khSetNo').onclick=function(){closeSub();};}
@@ -163,6 +228,9 @@ function onClick(ev){if(!isOpen())return;var q=function(s){return ev.target.clos
   if((b=q('[data-khd]'))){D=b.dataset.khd;SEL=-1;JUMP=true;return paint(true);}
   if((b=q('[data-khw]'))){var n=Number(b.dataset.khw);D=n?addDays(D,n):todayStr();SEL=-1;JUMP=true;return paint(true);}
   if((b=q('#khNext [data-kba]'))){var rw=b.closest('[data-kb]');try{if(rw)kbxAct(rw.dataset.kb,b.dataset.kba);}catch(e){}return;}
+  if((b=q('[data-khn]')))return cont(b.dataset.khn);
+  if(q('[data-khon]'))return askOn(offKey());
+  if((b=q('[data-khm]')))return resize(b.dataset.khmk,Number(b.dataset.khm));
   if((b=q('[data-khgo]')))return go(b.dataset.khgo);
   if((b=q('[data-khrm]')))return drop(b.dataset.khrm);
   if((b=q('[data-khs]'))){var i=Number(b.dataset.khs);SEL=SEL===i?-1:i;return paint(true);}
@@ -172,7 +240,7 @@ function onClick(ev){if(!isOpen())return;var q=function(s){return ev.target.clos
 function sync(){try{var pg=$id('page'),on=isOpen(),want=on?'var(--navh,62px)':'',b=$id('navTimer');if(pg&&pg.style.bottom!==want)pg.style.bottom=want;if(b&&b.classList.contains('on')!==on)b.classList.toggle('on',on);}catch(e){}}
 function draw(){var p=$id('page');
   p.innerHTML='<div class="page-head kh-head"><button class="bk" id="pgBk">‹ 戻る</button><span class="tt">⏱ タイムボクシング</span><button type="button" class="kh-set" id="khSet">⚙ 設定</button></div>'+
-    '<div class="page-body kh-body"><div id="khWk"></div><div id="khNext"></div><div class="kh-sc" id="khSc"><div class="kh-grid" id="khGrid"></div></div>'+
+    '<div class="page-body kh-body"><div id="khOff"></div><div id="khWk"></div><div id="khNext"></div><div class="kh-sc" id="khSc"><div class="kh-grid" id="khGrid"></div></div>'+
     '<div class="kh-tray"><div class="kh-th"><span id="khTl"></span><button type="button" class="kh-add" id="khAdd">＋ 足す</button></div><div class="kh-tds" id="khTds"></div></div></div>';
   p.classList.add('open');$id('pgBk').onclick=function(){closePage();};
   try{navPaint();}catch(e){}sync();paint(true);}
@@ -186,8 +254,13 @@ function boot(){var p1=document.querySelector('#nvw .nvp'),pg=$id('page');if(!p1
   /* 下の段を出したままにする：元の描き直しが触らない所（このページの style）で場所を空ける。class は取り合いになるので使わない */
   if(!pg.dataset.kbh){pg.dataset.kbh='1';pg.addEventListener('click',onClick);try{if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe(pg,{attributes:true,attributeFilter:['class'],childList:true});}catch(e){}}
   window.kbhStep=step;
+  if(typeof window.tfListHeader==='function'&&!window.tfListHeader.kbh){var h0=window.tfListHeader,h1=function(){return '<button type="button" class="kh-todo" data-khopen="1">⏱ タイムボクシングに並べる</button>'+h0.apply(this,arguments);};h1.kbh=1;window.tfListHeader=h1;}   /* ToDo の画面の一番上（本人 OK 2026-12-30） */
+  if(!document.documentElement.dataset.kbhq){document.documentElement.dataset.kbhq='1';document.addEventListener('click',function(ev){var q=function(s){return ev.target&&ev.target.closest?ev.target.closest(s):null;},b;
+      if((b=q('.kh-ask [data-khq]'))){ev.preventDefault();ev.stopPropagation();return answer(b.dataset.khq);}
+      if(q('[data-khopen]')){ev.preventDefault();ev.stopPropagation();try{navGo(open);}catch(e){}}},true);}
   try{kbxPaint();}catch(e){}
   try{window.navPaint();}catch(e){}return true;}
+window.kbhAsk=askHtml;window.kbhAskAt=function(){var A=null;try{A=askInfo();}catch(e){}return A?{k:A.k,at:A.at,p:A.p}:null;};
 window.kbhOpen=function(){navGo(open);};window.kbhPaint=function(){paint(true);};window.kbhDay=function(d){if(d){D=d;SEL=-1;JUMP=true;paint(true);}return D;};
 var tries=0,t=setInterval(function(){var ok=false;try{ok=boot();}catch(e){}if(ok||++tries>200)clearInterval(t);},150);
 })();

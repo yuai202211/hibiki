@@ -43,6 +43,8 @@ function rows(now){var C=ncf(),out=[];if(C.off)return out;var drv=false;try{drv=
   var L=[];try{L=kbxList();}catch(e){}
   if(!drv)L.forEach(function(T){var n=String(T.nm||nm(T.k)).trim(),z=T.z,tg='kbt|'+T.id+'|'+Math.round(z/60000)+'|',tot=T.m+T.ext;
     out.push([tg+'end',z,'⏰ '+n+' 予定の時間','✓ 完了 か ▶ 次へ を押す']);});
+  var A=null;try{A=(typeof window.kbhAskAt==='function')?window.kbhAskAt():null;}catch(e){}   /* 着いて5分、何も記録が無い時に1回聞く（c50.70） */
+  if(A&&!drv)out.push(['kba|'+A.k+'|ask',A.at,'⏱ タイムボクシングを設定する？','着いて5分。開いて「✓ はい」を押すと並べられる']);
   var N=null,sl=null;try{N=kbxNight(now);}catch(e){}try{sl=openSleep();}catch(e){}
   if(N&&!sl){out.push(['kbn|'+N.a+'|w30',N.wend-1800000,'✋ あと30分で作業終了（'+N.C.wend+'）','新しい作業・AIへの新しい指示はここまで']);out.push(['kbn|'+N.a+'|w0',N.wend,'✋ 作業終了の時刻（'+N.C.wend+'）','続きは明日の自分に渡す']);}
   return out;}
