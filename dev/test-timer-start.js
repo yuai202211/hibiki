@@ -39,7 +39,7 @@ async function run(engine,name,opts){
    const ts=[...C.querySelectorAll('.kl-t')].map(x=>x.getBoundingClientRect()).filter(r=>r.width);ts.forEach((a,i)=>ts.forEach((b,j)=>{if(i<j&&a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5)bad.push('overlap');}));
    return {bad,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth};},sel);
   assert.deepEqual(g.bad,[],tag+' layout');assert.ok(g.sw<=g.cw+1,tag+' no sideways scroll');};
- const press=async(id,act)=>{await bump();const mini=page.locator('#kbx .kb-mini[data-kb="'+id+'"]');if(await mini.count())await mini.click();await page.click('#kbx [data-kb="'+id+'"] [data-kba="'+act+'"]');};
+ const press=async(id,act)=>{await bump();await page.waitForFunction(()=>typeof kbhOpen==='function'&&typeof kbxAct==='function');await page.evaluate(()=>kbhOpen());const sel='#khNext [data-kb="'+id+'"] [data-kba="'+act+'"]';await page.waitForSelector(sel);await page.click(sel);};
  const fit=async(sel,tag)=>{const g=await page.evaluate(sel=>{const bad=[];document.querySelectorAll(sel).forEach(b=>{const r=b.getBoundingClientRect(),c=(b.closest('.tf-card,.pln-row,.kb-row')||document.body).getBoundingClientRect();if(!r.width){bad.push('hidden:'+b.textContent.slice(0,8));return;}
     if(r.left<c.left-0.5||r.right>c.right+0.5||r.bottom>c.bottom+0.5)bad.push('out:'+b.textContent.slice(0,8));if(b.scrollWidth>b.clientWidth+1)bad.push('clip:'+b.textContent.slice(0,8));const sb=[...b.parentNode.children].filter(x=>x!==b&&x.tagName==='BUTTON').map(x=>x.getBoundingClientRect().height).filter(Boolean);if(b.tagName==='BUTTON'&&r.height<Math.min(30,...sb,30)-0.5)bad.push('low:'+b.textContent.slice(0,8));
     const sib=[...b.parentNode.children].filter(x=>x!==b).map(x=>x.getBoundingClientRect()).filter(q=>q.width);sib.forEach(q=>{if(r.left<q.right-0.5&&q.left<r.right-0.5&&r.top<q.bottom-0.5&&q.top<r.bottom-0.5)bad.push('overlap:'+b.textContent.slice(0,8));});});
@@ -67,11 +67,11 @@ async function run(engine,name,opts){
  await fit('.tf-card [data-kbtd]','todo buttons');await shot('1-todo');
  await bump();await page.click('.tf-card[data-row="td1"] [data-kbtd]');await tick();
  s=await page.evaluate(()=>{const w=WORK(),en=EN(w[0]),id='kt'+w[0]+'_work',T=kbxList().find(x=>x.id===id),b=document.querySelector('.tf-card[data-row="td1"] [data-kbtd]');
-  return {n:w.length,s:en.s,e:en.e||'',t:en.t,td:state.tbox[id].td,m:T&&T.m,nm:T&&T.nm,btn:b.textContent,dis:b.disabled,row:document.querySelector('#kbx [data-kb="'+id+'"] .kb-nm').textContent,cd:document.querySelector('#kbx [data-kb="'+id+'"] [data-kbc]').textContent,id};});
+  return {n:w.length,s:en.s,e:en.e||'',t:en.t,td:state.tbox[id].td,m:T&&T.m,nm:T&&T.nm,btn:b.textContent,dis:b.disabled,strip:document.getElementById('kbx').children.length,id};});
  const tid=s.id;delete s.id;
- assert.deepEqual(s,{n:1,s:'14:40',e:'',t:'テストの見積もりを作る',td:'td1',m:25,nm:'☑ テストの見積もりを作る',btn:'⏱ 計っている（上の帯）',dis:true,row:'☑ テストの見積もりを作る',cd:s.cd});assert.match(s.cd,/^残り 2[45]分/);
+ assert.deepEqual(s,{n:1,s:'14:40',e:'',t:'テストの見積もりを作る',td:'td1',m:25,nm:'☑ テストの見積もりを作る',btn:'⏱ 計っている（タイムボクシング）',dis:true,strip:0});
  await page.evaluate(()=>kblGoTodo('td1'));assert.equal(await page.evaluate(()=>WORK().length),1,'the same to-do is never started twice');
- await fit('#kbx .kb-nm,#kbx [data-kba],.tf-card [data-kbtd]','running');await shot('2-todo-running');
+ await fit('.tf-card [data-kbtd]','running');await shot('2-todo-running');
  // done: the record ends and the to-do is checked; undo puts both back
  await press(tid,'done');
  s=await page.evaluate(id=>({e:/^\d\d:\d\d$/.test(EN(WORK()[0]).e||''),f:state.tbox[id].f,done:tdDone(Object.assign({id:'td1'},state.todos.td1))}),tid);assert.deepEqual(s,{e:true,f:'done',done:true});
@@ -94,7 +94,7 @@ async function run(engine,name,opts){
  s=await page.evaluate(()=>{const k=PLN('pA'),en=EN(k[0]),p=state.plans['2026-12-28'].pA,T=kbxList().find(x=>x.id==='kt'+k[0]+'_pln');return {n:k.length,s:en.s,e:en.e||'',done:p.done===true,rk:p.rk===k[0],m:T&&T.m,nm:T&&T.nm,ub:document.querySelector('#mgUndo').textContent.includes('45分のタイマー'),btn:!!document.querySelector('.pln-row[data-plnk="pA"] [data-kbgo]')};});
  assert.deepEqual(s,{n:1,s:'15:30',e:'',done:true,rk:true,m:45,nm:'📅 テスト商談の準備',ub:true,btn:false});
  await page.evaluate(()=>{kblGoPlan('2026-12-28','pA');});assert.equal(await page.evaluate(()=>PLN('pA').length),1,'a started plan cannot be started again');
- await fit('#kbx .kb-nm,#kbx [data-kba]','plan running');await shot('4-plan-running');
+ await shot('4-plan-running');
  await bump();await page.click('#mgUndo .ub-u');await tick();
  s=await page.evaluate(()=>{const p=state.plans['2026-12-28'].pA;return {n:PLN('pA').length,done:!!p.done,rk:p.rk||'',t:kbxList().filter(x=>x.k==='pln').length};});assert.deepEqual(s,{n:0,done:false,rk:'',t:0});
  // a plan without a time starts a record, with no timer

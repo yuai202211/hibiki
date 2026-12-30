@@ -47,15 +47,17 @@ async function run(engine,name,opts){
   const T='2026-12-28',Y='2026-12-27',E={},put=(d,key,o)=>{(E[d]=E[d]||{})[key]=Object.assign({p:'テスト',t:'',ph:[],ts:1},o);};
   put(T,'r1',{k:'b_sell',s:'09:00',e:'09:40'});put(T,'r2',{k:'ai',s:'10:00',e:'10:30'});put(T,'r3',{k:'meal',s:'12:00',e:'12:30'});
   put(T,'a4',{k:'ai',s:'14:30'});put(T,'pe1',{s:'14:20',plk:'p1',pln:1,mn:1,mt:'s'});put(Y,'y1',{k:'c_sell',s:'10:00',e:'11:00'});
-  mutate(()=>{Object.assign(state.entries,E);state.plans=state.plans||{};state.plans[T]=Object.assign({},state.plans[T]||{},{p1:{t:'テスト予定',hh:'14:20',mm:45,done:true,rk:'pe1',ts:1}});});
+  mutate(()=>{Object.assign(state.entries,E);state.todos=Object.assign({},state.todos||{},{tk1:{t:'テストの作業',ts:1}});state.tbox=Object.assign({},state.tbox||{},{kta4_ai:{st:'kt',dd:T,rk:'a4',k:'ai',m:30,x:[],td:'tk1',ts:1}});state.plans=state.plans||{};state.plans[T]=Object.assign({},state.plans[T]||{},{p1:{t:'テスト予定',hh:'14:20',mm:45,done:true,rk:'pe1',ts:1}});});
   window.SNAP=()=>{const o=JSON.parse(JSON.stringify(state.entries));delete o['2026-12-28'].pe1;return JSON.stringify(o);};window.S0=SNAP();
  });
  await at('2026-12-28T14:40:00');
  // 1) a record that came from a plan is timed with the plan's minutes
- let s=await page.evaluate(()=>({L:kbxList().map(T=>[T.id,T.m,T.nm||'',new Date(T.z).getHours()+':'+String(new Date(T.z).getMinutes()).padStart(2,'0')]),rec:[state.tbox.ktpe1_pln.k,state.tbox.ktpe1_pln.m,state.tbox.ktpe1_pln.f||''],
-  names:[...document.querySelectorAll('#kbx [data-kb]')].map(r=>r.dataset.kb+':'+(r.querySelector('.kb-nm')||r).textContent.replace(/\s+/g,' ').trim().slice(0,12))}));
- assert.deepEqual(s.L,[['kta4_ai',30,'','15:00'],['ktpe1_pln',45,'📅 テスト予定','15:05']]);assert.deepEqual(s.rec,['pln',45,'']);
- assert.ok(s.names.some(x=>/^ktpe1_pln:📅 テスト予定/.test(x)),'the strip names the plan: '+s.names.join(' / '));
+ await page.waitForFunction(()=>typeof kbhOpen==='function'&&typeof kbxAct==='function'&&!!document.getElementById('navTimer'));
+ let s=await page.evaluate(async()=>({L:kbxList().map(T=>[T.id,T.m,T.nm||'',new Date(T.z).getHours()+':'+String(new Date(T.z).getMinutes()).padStart(2,'0')]),rec:[state.tbox.ktpe1_pln.k,state.tbox.ktpe1_pln.m,state.tbox.ktpe1_pln.f||''],
+  names:await (async()=>{kbhOpen();await new Promise(r=>setTimeout(r,300));const o=[...document.querySelectorAll('#khNext [data-kb]')].map(r=>r.dataset.kb+':'+r.querySelector('.nm').textContent.replace(/\s+/g,' ').trim().slice(0,12));closePage();return o;})(),strip:document.getElementById('kbx').children.length}));
+ assert.equal(s.strip,0,'nothing is drawn above the diary');
+ assert.deepEqual(s.L,[['kta4_ai',30,'☑ テストの作業','15:00'],['ktpe1_pln',45,'📅 テスト予定','15:05']]);assert.deepEqual(s.rec,['pln',45,'']);
+ assert.ok(s.names.some(x=>/^ktpe1_pln:📅 テスト予定/.test(x)),'the panel names the plan: '+s.names.join(' / '));
  await shot('1-strip');
  // 2) the alerts are in the plan that rings even when the app is closed
  const plan=()=>page.evaluate(()=>ntfPlan().filter(r=>/^kb[tn]\|/.test(r.tag)).map(r=>r.tag.replace(/\|\d{6,}\|/,'|')+'@'+String(r.fire_at.getHours()).padStart(2,'0')+':'+String(r.fire_at.getMinutes()).padStart(2,'0')+' '+r.title));
@@ -63,7 +65,7 @@ async function run(engine,name,opts){
  for(const x of ['kbt|kta4_ai|end@15:00','kbt|ktpe1_pln|end@15:05','kbn|2026-12-28|w30@23:00','kbn|2026-12-28|w0@23:30'])
   assert.ok(s.some(r=>r.startsWith(x+' ')),'plan has '+x+'\n'+s.join('\n'));
  assert.equal(s.filter(r=>r.startsWith('kbt|')).length,2);
- assert.ok(s.some(r=>/^kbt\|kta4_ai\|end@15:00 ⏰ .*AI 予定の時間$/.test(r))&&s.some(r=>/^kbt\|ktpe1_pln\|end@15:05 ⏰ 📅 テスト予定 予定の時間$/.test(r)),s.join('\n'));
+ assert.ok(s.some(r=>/^kbt\|kta4_ai\|end@15:00 ⏰ .*テストの作業 予定の時間$/.test(r))&&s.some(r=>/^kbt\|ktpe1_pln\|end@15:05 ⏰ 📅 テスト予定 予定の時間$/.test(r)),s.join('\n'));
  assert.ok(await page.evaluate(()=>ntfPlan().length<=100&&ntfPlan().every(r=>r.tag.length<=80&&Array.from(r.title).length<=40&&Array.from(r.body).length<=60)));
  // 3) nothing sounds before the planned time (the one alert at the time is checked in test-action-timer)
  const b0=await page.evaluate(()=>kblBeeps());
@@ -84,8 +86,7 @@ async function run(engine,name,opts){
  await page.evaluate(()=>kbxNightCfg());await page.waitForSelector('#kbNok');await shut('#kbNok');
  assert.deepEqual(await page.evaluate(()=>[state.kbx.n.off,state.kbx.wend]),[0,'23:30']);
  // 5) finishing the plan's timer closes the record, like any other
- const mini=page.locator('#kbx .kb-mini[data-kb="ktpe1_pln"]');if(await mini.count())await mini.click();
- await tap('#kbx [data-kb="ktpe1_pln"] [data-kba="done"]');
+ await bump();assert.equal(await page.evaluate(()=>kbxAct('ktpe1_pln','done')),true);await tick();
  s=await page.evaluate(()=>[!!state.entries['2026-12-28'].pe1.e,state.tbox.ktpe1_pln.f,kbxList().map(T=>T.id).join(',')]);assert.deepEqual(s,[true,'done','kta4_ai']);
  // 6) earning activity: time only
  await at('2026-12-28T14:57:00');
@@ -97,12 +98,10 @@ async function run(engine,name,opts){
  assert.deepEqual(s.t,['🎯 目標=60分','⌛ 実績=40分','⏳ 残り=20分','📈 達成率=67%']);assert.match(s.f,/^🥇 今日、最初にやった仕事：09:00 .*（収益活動 ✓）$/);
  assert.equal(s.d,'🔥 連続達成 1日／この30日：達成 1日・途中 1日・なし 28日');assert.ok(s.on>=10);assert.equal(s.ai,'false');assert.equal(s.bs,'true');
  await layout('#sheet2','earning');await shot('3-earning');
- await tap('#klWarn');assert.equal(await page.evaluate(()=>state.kbx.rv.warn),1);await shut('#klNo2');await tick();
- s=await page.evaluate(()=>[...document.querySelectorAll('#kbx .kb-rev .kb-nn')].map(x=>x.textContent));assert.deepEqual(s,['💰 収益活動 40/60分','あと 20分']);
- await layout('#kbx','strip');await shot('4-strip-earning');
- assert.ok(await page.evaluate(()=>document.getElementById('kbx').offsetHeight<=innerHeight*0.4+1));
+ assert.equal(await page.evaluate(()=>!!document.getElementById('klWarn')),false,'no switch for a line above the diary');await shut('#klNo2');await tick();
+ assert.equal(await page.evaluate(()=>document.getElementById('kbx').children.length),0);
  // the line opens the same sheet; counting another action reaches the goal and the line leaves
- await page.click('#kbx .kb-rev');await page.waitForSelector('#klList');await tap('#klList [data-klr="ai"]');
+ await page.evaluate(()=>kblRev());await page.waitForSelector('#klList');await tap('#klList [data-klr="ai"]');
  s=await page.evaluate(()=>{const x=kblRevDay('2026-12-28');return [state.kbx.rv.on.ai,x.min>=60,x.done,kblRevStats({s:'2026-12-22',e:'2026-12-29'}).R.streak,document.querySelector('#klToday .kl-t.ok b')!=null];});
  assert.deepEqual(s,[1,true,true,2,true]);
  await shut('#klNo2');await tick();assert.equal(await page.evaluate(()=>document.querySelectorAll('#kbx .kb-rev').length),0);

@@ -107,12 +107,11 @@ function sheetRev(){var y=0;var draw=function(){var C=rcf(),t=today(),x=revDay(t
       '<div class="kl-l" id="klDays">🔥 連続達成 '+R.streak+'日／この30日：達成 '+R.done+'日・途中 '+R.some+'日・なし '+R.none+'日</div>'+
       '<div class="kl-n">数えるのは時間だけ。実際の売上とは別。</div>'+
       '<div class="kl-h">⚙ 決める</div><div class="kl-box"><div class="kl-row"><span>🎯 1日の目標</span><select id="klGoal" aria-label="収益活動の1日の目標">'+GOAL.map(function(n){return '<option value="'+n+'"'+(n===C.goal?' selected':'')+'>'+n+'分</option>';}).join('')+'</select></div>'+
-      sw('klWarn',C.warn,'<span>📣 未達の時、上の帯で知らせる</span>')+'</div>'+
+      '</div>'+
       '<div class="kl-h">💰 収益活動にする行動（'+on.length+'）</div><div class="kl-box kl-list" id="klList"><div class="kl-ct" style="border-top:0">入っている行動（'+on.length+'）</div>'+on.map(row).join('')+'<div class="kl-ct">ほかの仕事の行動</div>'+off.map(row).join('')+'</div>'+
       '<div class="sh-btns" style="margin-top:12px"><button class="savebtn" id="klNo2">閉じる</button></div>',null);
     var S=$id('sheet2'),L=$id('klList');L.scrollTop=y;
     $id('klGoal').onchange=function(){y=L.scrollTop;rset({goal:Number($id('klGoal').value)||60});draw();};
-    var w=$id('klWarn');w.onclick=function(){y=L.scrollTop;rset({warn:flip(w)?1:0});draw();try{kbxPaint();}catch(e){}};
     S.querySelectorAll('[data-klr]').forEach(function(b){b.onclick=function(){y=L.scrollTop;var o=Object.assign({},rcf().on);o[b.dataset.klr]=flip(b)?1:0;rset({on:o});draw();};});
     $id('klNo2').onclick=function(){closeSub();try{kbxPaint();}catch(e){}};};draw();}
 
@@ -134,7 +133,7 @@ function goPlan(d,k,quiet){var x=((state.plans||{})[d]||{})[k];if(!x||x.del||x.d
   if(!quiet)undoBar(lbl,back,{d:d,k:ek});
   return {ek:ek,back:back,lbl:lbl};}
 function goTodo(id){var x=(state.todos||{})[id];if(!x||x.del||x.quit)return;try{if(tdDone(Object.assign({id:id},x)))return;}catch(e){}
-  if(tdRun(id)){toast('もう計っている（上の帯）');return;}
+  if(tdRun(id)){toast('もう計っている（タイムボクシングの画面）');return;}
   var m=tdMin(),d=todayStr(),key=quickKindStart('work','💼','仕事',String(x.t||''),true);if(!key)return;
   mutate(function(){state.tbox=state.tbox||{};state.tbox['kt'+key+'_work']={st:'kt',dd:d,rk:key,k:'work',m:m,x:[],td:id,ts:Date.now()};});
   try{kbxPaint();}catch(e){}try{if(pageMode==='todo'&&typeof tfRender==='function')tfRender(true);}catch(e){}}
@@ -146,7 +145,7 @@ function wrapRows(){
   if(typeof window.tfCard==='function'&&!window.tfCard.kbl){var c0=window.tfCard;
     var c1=function(x,next){var h=c0(x,next);try{var a='<div class="tf-actions">';
       if(x&&!x.tfDivider&&!x.quit&&h.indexOf('data-complete="')>=0&&h.split(a).length===2&&!(typeof tdHib==='function'&&tdHib(x))){var id=hesc(x.id);
-        h=h.replace(a,function(){return a+(tdRun(x.id)?'<button type="button" class="tf-link kl-go on" data-kbtd="'+id+'" disabled>⏱ 計っている（上の帯）</button>':'<button type="button" class="tf-link kl-go" data-kbtd="'+id+'">▶ 始める（'+tdMin()+'分）</button>');});}}catch(e){}return h;};
+        h=h.replace(a,function(){return a+(tdRun(x.id)?'<button type="button" class="tf-link kl-go on" data-kbtd="'+id+'" disabled>⏱ 計っている（タイムボクシング）</button>':'<button type="button" class="tf-link kl-go" data-kbtd="'+id+'">▶ 始める（'+tdMin()+'分）</button>');});}}catch(e){}return h;};
     c1.kbl=1;window.tfCard=c1;}
   return !!(window.plnRowHtml&&window.plnRowHtml.kbl&&window.tfCard&&window.tfCard.kbl);}
 document.addEventListener('click',function(ev){var b=ev.target&&ev.target.closest?ev.target.closest('[data-kbgo],[data-kbtd]'):null;if(!b||b.disabled)return;

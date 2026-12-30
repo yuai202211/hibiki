@@ -1,6 +1,7 @@
 // Time boxing day sheet (c50.67): the seventh button of the bottom row opens one day as a calendar column.
 // A box is a plan (state.plans) with tb:1 and td:<to-do id>, so the plan list, alerts and sync already know it.
 // Hard boxes: when the time is up the box is finished or cut, and the next box starts. Nothing is extended, no reason is asked.
+// c50.69: no strip above the diary. The running box sits on top of this page with a countdown and the two buttons.
 (function(){
 'use strict';
 var MODE='kbt',tm=null,D='',SEL=-1,SIG='',JUMP=true;
@@ -29,49 +30,73 @@ function tray(){var L=[],B=boxed();try{L=tdSorted(tdOpen());}catch(e){}return L.
 function running(){var L=[];try{L=kbxList();}catch(e){}return L;}
 function nextBox(d){return items(d).filter(function(it){return it.st==='box';})[0]||null;}
 
-var CSS='#navTimer span{font-size:9px;line-height:1.1;letter-spacing:-.2px;white-space:nowrap;text-align:center}.page-body.kh-body{display:flex;flex-direction:column;overflow:hidden;gap:6px;padding:0 10px 8px}'+
-'.kh-set{flex:0 0 auto;min-height:36px;border:0;border-radius:11px;background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;font-weight:800;padding:6px 10px;white-space:nowrap}'+
-'.kh-wh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.kh-wh b{flex:1 1 auto;font-size:17px;font-weight:800;color:var(--ink);text-align:left;white-space:nowrap}'+
-'.kh-wh button{flex:0 0 auto;min-height:34px;border:0;border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:12px;font-weight:800;padding:5px 9px;white-space:nowrap}'+
+var F='-apple-system,BlinkMacSystemFont,"Helvetica Neue","Hiragino Sans","Yu Gothic UI","Segoe UI",sans-serif',M='ui-monospace,"SF Mono",Menlo,Consolas,monospace';
+/* 黒に白・細い線・秒読みの数字（本人「イーロンマスクのテイストで」2026-12-30）。色は今の時刻の赤い線と、時間切れの赤だけ */
+var CSS='#navTimer span{font-size:9px;line-height:1.1;letter-spacing:-.2px;white-space:nowrap;text-align:center}'+
+'.page-head.kh-head{background:#0b0b0b;color:#fff;border-bottom:1px solid #2c2c2c}.kh-head .bk{color:#b3b3b3}.kh-head .tt{color:#fff;letter-spacing:.04em}'+
+'.page-body.kh-body{display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;gap:8px;padding:8px 10px;background:#0b0b0b;color:#fff;font-family:'+F+'}'+
+'.kh-body button{font-family:inherit}'+
+'.kh-set{flex:0 0 auto;min-height:36px;border:1px solid #5e5e5e;border-radius:4px;background:transparent;color:#fff;font:inherit;font-size:12.5px;font-weight:700;padding:6px 10px;white-space:nowrap}'+
+'.kh-wh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.kh-wh b{flex:1 1 auto;font-size:17px;font-weight:700;color:#fff;text-align:left;white-space:nowrap;letter-spacing:.04em}'+
+'.kh-wh button{flex:0 0 auto;min-height:34px;border:1px solid #2c2c2c;border-radius:4px;background:transparent;color:#d1d1d1;font-size:12px;font-weight:700;padding:5px 9px;white-space:nowrap}'+
 '.kh-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-top:4px}'+
-'.kh-d{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;font:inherit;padding:2px 0;min-height:52px;color:var(--ink)}'+
-'.kh-d small{font-size:11.5px;font-weight:800;color:#6a7080}.kh-d b{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;font-size:16px;font-weight:800;box-sizing:border-box}'+
-'.kh-d.sel b{border:2px solid #0b57d0;color:#0b57d0}.kh-d.on small{color:#0b57d0}.kh-d.on b{background:#0b57d0;color:#fff;border:0}.kh-d.on.sel b{box-shadow:0 0 0 2px #fff,0 0 0 4px #0b57d0}'+
-'.kh-nx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--card);border-radius:14px;border-left:6px solid #0b57d0;padding:8px 10px}'+
-'.kh-nx .nm{flex:1 1 120px;min-width:0;font-size:14px;font-weight:800;color:var(--ink);text-align:left;overflow-wrap:anywhere}.kh-nx .nm small{display:block;font-size:11.5px;font-weight:800;color:#6a7080}'+
-'.kh-go{flex:0 0 auto;min-height:40px;border:0;border-radius:11px;background:#0bc167;color:#fff;font:inherit;font-size:13px;font-weight:800;padding:6px 12px;white-space:nowrap}'+
-'.kh-sc{flex:1 1 0;min-height:0;overflow-y:auto;background:var(--card);border-radius:14px;scrollbar-width:thin}'+
+'.kh-d{display:flex;flex-direction:column;align-items:center;gap:1px;border:0;background:none;padding:2px 0;min-height:52px;color:#fff}'+
+'.kh-d small{font-size:11.5px;font-weight:700;color:#878787}.kh-d b{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;font-family:'+M+';font-size:15px;font-weight:500;box-sizing:border-box;color:#fff}'+
+'.kh-d.sel b{border:1.5px solid #fff}.kh-d.on small{color:#fff}.kh-d.on b{background:#fff;color:#0b0b0b;border:0}.kh-d.on.sel b{box-shadow:0 0 0 2px #0b0b0b,0 0 0 3.5px #fff}'+
+'.kh-nx{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#111;border:1px solid #2c2c2c;border-radius:6px;padding:8px 10px}'+
+'.kh-nx .nm{flex:1 1 120px;min-width:0;font-size:15px;font-weight:700;color:#fff;text-align:left;overflow-wrap:anywhere}.kh-nx .nm small{display:block;font-size:11.5px;font-weight:500;color:#b3b3b3;letter-spacing:.06em}'+
+'.kh-go{flex:0 0 auto;min-height:42px;border:1px solid #fff;border-radius:4px;background:#fff;color:#0b0b0b;font-size:14px;font-weight:700;padding:6px 14px;white-space:nowrap;letter-spacing:.04em}'+
+'.kh-run{background:#111;border:1px solid #2c2c2c;border-radius:6px;padding:9px 12px 10px}.kh-run+.kh-run{margin-top:6px}'+
+'.kh-run .hd{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:500;color:#b3b3b3;letter-spacing:.06em;white-space:nowrap}'+
+'.kh-run .md{display:flex;align-items:flex-end;gap:10px;margin:3px 0 7px}.kh-run .nm{flex:1 1 0;min-width:0;font-size:16px;font-weight:700;color:#fff;text-align:left;line-height:1.3;overflow-wrap:anywhere}'+
+'.kh-run .num{flex:0 0 auto;font-family:'+M+';font-size:32px;font-weight:400;line-height:1;letter-spacing:.03em;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff}.kh-run.r .num,.kh-run.r .hd span:last-child{color:#ff5a52}'+
+'.kh-pb{height:2px;background:#2c2c2c;margin-bottom:9px}.kh-pb i{display:block;height:2px;background:#fff}.kh-run.r .kh-pb i{background:#ff5a52}'+
+'.kh-two{display:flex;gap:8px}.kh-two button{flex:1 1 0;min-width:0;min-height:44px;border-radius:4px;font-size:15px;font-weight:700;letter-spacing:.04em;white-space:nowrap;padding:4px 6px}'+
+'.kh-p1{background:#fff;color:#0b0b0b;border:1px solid #fff}.kh-p2{background:transparent;color:#fff;border:1px solid #878787}'+
+'.kh-sc{flex:1 0 150px;min-height:150px;overflow-y:auto;background:#0b0b0b;border:1px solid #2c2c2c;border-radius:6px;scrollbar-width:thin}'+
 '.kh-grid{display:grid;grid-auto-rows:minmax(40px,auto);padding:8px 6px 10px 0;position:relative}'+
-'.kh-hr{grid-column:1;font-size:12px;font-weight:700;color:#6a7080;text-align:right;padding:0 6px 0 0;line-height:1;transform:translateY(-6px)}'+
-'.kh-ln{border-top:1px dotted #e3e6ee;min-height:40px;box-sizing:border-box}.kh-ln.h{border-top:1px solid #d5d9e3}'+
-'.kh-free{border:0;background:none;font:inherit;min-height:40px;margin:1px 2px;border-radius:9px;color:#0b57d0;font-size:12.5px;font-weight:800;text-align:left;padding:0 10px;z-index:1}'+
-'.kh-free.sel{background:#e8f0fe;box-shadow:inset 0 0 0 2px #0b57d0}'+
-'.kh-it{z-index:2;margin:1px 2px;border-radius:9px;padding:5px 8px;box-sizing:border-box;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#d3e3fd;color:#041e49}'+
-'.kh-it .nm{flex:1 1 90px;min-width:0;font-size:13.5px;font-weight:800;line-height:1.35;text-align:left;overflow-wrap:anywhere}.kh-it .nm small{display:block;font-size:11px;font-weight:800;opacity:.75}'+
-'.kh-it.fix{background:#e8eaed;color:#3c4043}.kh-it.done{background:#f0fdf4;color:#0a7d45;box-shadow:inset 0 0 0 1px #86efac}.kh-it.cut{background:#fffbeb;color:#92400e;box-shadow:inset 0 0 0 1px #fcd34d}'+
-'.kh-it.run{background:#dcfce7;color:#064e2b;box-shadow:inset 0 0 0 2px #0bc167}'+
-'.kh-it button{flex:0 0 auto;min-height:34px;border:0;border-radius:9px;font:inherit;font-size:12px;font-weight:800;padding:4px 9px;white-space:nowrap}'+
-'.kh-it [data-khgo]{background:#0bc167;color:#fff}.kh-it [data-khrm]{background:#fff;color:#3c4043}'+
-'.kh-nowc{grid-column:1/-1;position:relative;pointer-events:none;z-index:1}.kh-nowc i{position:absolute;left:38px;right:0;height:2px;background:#ea4335;margin-top:-1px}.kh-nowc i:before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:#ea4335}'+
-'.kh-tray{flex:0 0 auto;background:var(--card);border-radius:14px;padding:8px 10px}'+
-'.kh-th{display:flex;align-items:center;gap:8px}.kh-th span{flex:1;min-width:0;font-size:12.5px;font-weight:800;color:#6a7080;text-align:left;overflow-wrap:anywhere}'+
-'.kh-add{flex:0 0 auto;min-height:44px;min-width:76px;border:0;border-radius:14px;background:#d3e3fd;color:#0b57d0;font:inherit;font-size:15px;font-weight:800;padding:6px 12px;white-space:nowrap}'+
+'.kh-hr{grid-column:1;font-family:'+M+';font-size:11.5px;font-weight:500;color:#878787;text-align:right;padding:0 6px 0 0;line-height:1;transform:translateY(-6px)}'+
+'.kh-ln{border-top:1px dotted #1f1f1f;min-height:40px;box-sizing:border-box}.kh-ln.h{border-top:1px solid #2c2c2c}'+
+'.kh-free{border:0;background:none;min-height:40px;margin:1px 2px;border-radius:3px;color:#fff;font-size:12.5px;font-weight:700;text-align:left;padding:0 10px;z-index:1}'+
+'.kh-free.sel{background:#1c1c1c;box-shadow:inset 0 0 0 1px #fff}'+
+'.kh-it{z-index:2;margin:1px 2px;border-radius:3px;padding:5px 8px;box-sizing:border-box;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#161616;color:#e6e6e6;border-left:2px solid #878787}'+
+'.kh-it .nm{flex:1 1 90px;min-width:0;font-size:13.5px;font-weight:700;line-height:1.35;text-align:left;overflow-wrap:anywhere}.kh-it .nm small{display:block;font-size:11px;font-weight:500;color:#b3b3b3}'+
+'.kh-it.fix{border-left-style:dashed;color:#d1d1d1}.kh-it.done,.kh-it.cut{background:#101010;color:#878787;border-left-color:#444}.kh-it.done .nm small,.kh-it.cut .nm small{color:#878787}'+
+'.kh-it.run{background:#222;color:#fff;border-left-color:#fff}'+
+'.kh-it button{flex:0 0 auto;min-height:34px;border-radius:4px;font-size:12px;font-weight:700;padding:4px 9px;white-space:nowrap}'+
+'.kh-it [data-khgo]{background:#fff;color:#0b0b0b;border:1px solid #fff}.kh-it [data-khrm]{background:transparent;color:#d1d1d1;border:1px solid #5e5e5e}'+
+'.kh-nowc{grid-column:1/-1;position:relative;pointer-events:none;z-index:1}.kh-nowc i{position:absolute;left:38px;right:0;height:1px;background:#ff453a}.kh-nowc i:before{content:"";position:absolute;left:-4px;top:-3.5px;width:8px;height:8px;border-radius:50%;background:#ff453a}'+
+'.kh-tray{flex:0 0 auto;background:#0b0b0b;border:1px solid #2c2c2c;border-radius:6px;padding:8px 10px}'+
+'.kh-th{display:flex;align-items:center;gap:8px}.kh-th span{flex:1;min-width:0;font-size:12.5px;font-weight:500;color:#b3b3b3;text-align:left;overflow-wrap:anywhere}'+
+'.kh-add{flex:0 0 auto;min-height:44px;min-width:76px;border:1px solid #fff;border-radius:4px;background:transparent;color:#fff;font-size:15px;font-weight:700;padding:6px 12px;white-space:nowrap}'+
 '.kh-tds{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:96px;overflow-y:auto}'+
-'.kh-td{min-height:40px;max-width:100%;border:0;border-radius:11px;background:#f1f3f8;color:#1a1c22;font:inherit;font-size:13px;font-weight:800;padding:6px 10px;text-align:left;overflow-wrap:anywhere}'+
-'.kh-td:disabled{opacity:.5}.kh-none{font-size:12.5px;font-weight:700;color:#6a7080;padding:6px 0;text-align:left}'+
+'.kh-td{min-height:40px;max-width:100%;border:1px solid #5e5e5e;border-radius:4px;background:transparent;color:#fff;font-size:13px;font-weight:700;padding:6px 10px;text-align:left;overflow-wrap:anywhere}'+
+'.kh-td:disabled{opacity:.5}.kh-none{font-size:12.5px;font-weight:500;color:#878787;padding:6px 0;text-align:left}'+
 '.kh-new{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:10px;border-radius:12px;border:1px solid var(--line);margin-top:10px;resize:none;overflow:hidden;min-height:46px}'+
-'.kh-btn{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:54px;padding:8px 12px;margin-top:6px;border:0;border-radius:14px;background:#f1f3f8;font:inherit;color:#1a1c22;text-align:left}'+
-'.kh-btn .ic{flex:0 0 auto;font-size:22px;width:30px;text-align:center}.kh-btn .tx{flex:1;min-width:0}.kh-btn .tx b{display:block;font-size:14.5px;font-weight:800;line-height:1.35;overflow-wrap:anywhere}'+
-'.kh-btn .tx small{display:block;font-size:11.5px;font-weight:700;color:#6a7080;line-height:1.4;overflow-wrap:anywhere}';
+'.kh-btn{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;min-height:54px;padding:8px 12px;margin-top:6px;border:0;border-radius:6px;background:#0b0b0b;font:inherit;color:#fff;text-align:left}'+
+'.kh-btn .ic{flex:0 0 auto;font-size:22px;width:30px;text-align:center}.kh-btn .tx{flex:1;min-width:0}.kh-btn .tx b{display:block;font-size:14.5px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}'+
+'.kh-btn .tx small{display:block;font-size:11.5px;font-weight:500;color:#b3b3b3;line-height:1.4;overflow-wrap:anywhere}';
 var BTN=[['cfg','⏱','標準時間を決める','行動ボタンごとの時間'],['night','🌙','夜の時刻を決める','PCを閉じる・作業終了・就寝・起床'],['ntf','🔔','時間の知らせ','予定の時間に1回だけ・音'],
   ['rev','💰','収益活動','今日の実績・1日の目標・数える行動'],['ana','📊','数字を見る','予定と実績・超過・前の期間との比較'],['copy','📋','会議用にコピー','この7日の項目と数字だけ。日記の本文は入らない']];
 
 function weekHtml(){var t=todayStr(),o=dobj(D),s=addDays(D,-o.getDay()),h='<div class="kh-wh"><b>'+(o.getMonth()+1)+'月</b><button type="button" data-khw="-7">‹ 前の週</button><button type="button" data-khw="0">今日</button><button type="button" data-khw="7">次の週 ›</button></div><div class="kh-wd">';
   for(var i=0;i<7;i++){var d=addDays(s,i);h+='<button type="button" class="kh-d'+(d===t?' on':'')+(d===D?' sel':'')+'" data-khd="'+d+'" aria-pressed="'+(d===D)+'"><small>'+WD[i]+'</small><b>'+Number(d.slice(8,10))+'</b></button>';}
   return h+'</div>';}
-function nextHtml(){if(D!==todayStr()||running().length)return '';var nx=nextBox(D);if(!nx)return '';
+function mmss(ms){var s=Math.floor(Math.abs(ms)/1000),m=Math.floor(s/60);return p2(m)+':'+p2(s%60);}
+function hmMs(ms){var t=new Date(ms);return p2(t.getHours())+':'+p2(t.getMinutes());}
+function leftOf(T,now){var tot=(T.m+(Number(T.ext)||0))*60000,rem=T.z-now;return rem<=0?100:Math.max(0,Math.min(100,Math.round(rem/tot*100)));}
+/* 今の箱：名前・残りの秒読み・減っていく線・✓ 完了・▶ 次へ（日記の上の帯はやめた。本人「ウザいから消せ」2026-12-30） */
+function runHtml(){var R=running(),now=Date.now();
+  return R.map(function(T){var rem=T.z-now;
+    return '<div class="kh-run'+(rem<=0?' r':'')+'" data-kb="'+esc(T.id)+'"><div class="hd"><span>今の箱　'+hmMs(T.a)+' – '+hmMs(T.z)+'</span><span data-khl>'+(rem>0?'残り':'超過')+'</span></div>'+
+      '<div class="md"><span class="nm">'+esc(nameOf(T))+'</span><span class="num" data-khc>'+(rem>0?'':'+')+mmss(rem)+'</span></div><div class="kh-pb"><i data-khb style="width:'+leftOf(T,now)+'%"></i></div>'+
+      '<div class="kh-two"><button type="button" class="kh-p1" data-kba="done">✓ 完了</button><button type="button" class="kh-p2" data-kba="cut">▶ 次へ</button></div></div>';}).join('');}
+function tickRun(){var R=running(),now=Date.now();R.forEach(function(T){var row=document.querySelector('#khNext .kh-run[data-kb="'+T.id+'"]');if(!row)return;var rem=T.z-now,over=rem<=0;
+    if(row.classList.contains('r')!==over)row.classList.toggle('r',over);var c=row.querySelector('[data-khc]'),b=row.querySelector('[data-khb]'),l=row.querySelector('[data-khl]'),v=(over?'+':'')+mmss(rem),lb=over?'超過':'残り';
+    if(c&&c.textContent!==v)c.textContent=v;if(l&&l.textContent!==lb)l.textContent=lb;if(b)b.style.width=leftOf(T,now)+'%';});}
+function nextHtml(){var rh=runHtml();if(rh)return rh;if(D!==todayStr())return '';var nx=nextBox(D);if(!nx)return '';
   return '<div class="kh-nx"><span class="nm"><small>次の箱　'+hmOf(nx.a)+(nx.a<nowM()?'（時刻を過ぎた）':'')+'</small>'+esc(nx.x.t)+'</span><button type="button" class="kh-go" data-khgo="'+esc(nx.k)+'">▶ 始める</button></div>';}
-function itemHtml(it,N){var x=it.x,t=todayStr(),odd=(it.a%30)||(it.m%30),ic={run:'▶ ',done:'✓ ',cut:'⏭ ',fix:'📅 ',box:''}[it.st],tail={run:'今やっている（上の帯）',cut:'途中で切った',fix:'',done:'',box:''}[it.st];
+function itemHtml(it,N){var x=it.x,t=todayStr(),odd=(it.a%30)||(it.m%30),ic={run:'▶ ',done:'✓ ',cut:'⏭ ',fix:'📅 ',box:''}[it.st],tail={run:'今やっている',cut:'途中で切った',fix:'',done:'',box:''}[it.st];
   var sub=(odd?hmOf(it.a)+'–'+hmOf(it.a+it.m):'')+(tail?(odd?'・':'')+tail:''),can=(it.st==='box'||it.st==='fix');
   return '<div class="kh-it '+it.st+'" data-khk="'+esc(it.k)+'" style="grid-row:'+(it.s0+1)+'/'+(it.s1+1)+';grid-column:'+(N>1?(2+it.ln):'2/-1')+'"><span class="nm">'+ic+esc(x.t)+(sub?'<small>'+esc(sub)+'</small>':'')+'</span>'+
     ((can&&D===t)?'<button type="button" data-khgo="'+esc(it.k)+'">▶ 始める</button>':'')+((it.st==='box'&&D>=t)?'<button type="button" data-khrm="'+esc(it.k)+'">✕ 外す</button>':'')+'</div>';}
@@ -103,9 +128,9 @@ function put(id,nameIfNew){var x=(state.todos||{})[id];if(!x||x.del)return;var L
 function drop(k){var d=D,x=plan(d,k);if(!x||x.del||!x.tb||x.done)return;var old=JSON.parse(JSON.stringify(x));
   mutate(function(){state.plans[d][k]={del:1,ts:Date.now()};});try{plnAfter();}catch(e){}paint(true);
   undoBar('↩ 外した：'+String(old.t||'')+'（やる事に戻した）',function(){mutate(function(){state.plans[d][k]=Object.assign({},old,{ts:Date.now()});});try{plnAfter();}catch(e){}paint(true);});}
-function go(k){if(D!==todayStr())return;if(running().length){tip('今の箱が動いている。上の帯で「✓ 完了」か「▶ 次へ」を押す');return;}try{kblGoPlan(D,k);}catch(e){}paint(true);}
+function go(k){if(D!==todayStr())return;if(running().length){tip('今の箱が動いている。上の「今の箱」で「✓ 完了」か「▶ 次へ」を押す');return;}try{kblGoPlan(D,k);}catch(e){}paint(true);}
 function nameOf(T){if(T.nm)return String(T.nm).trim();var k=null;try{k=kindOf(T.k);}catch(e){}return k?((k.ic||'')+' '+k.lb).trim():'タイマー';}
-/* 帯の「✓ 完了」「▶ 次へ」：今の箱を終える → 次の箱の時刻が来ていれば、続けて始める。戻すと両方まとめて戻る */
+/* 今の箱の「✓ 完了」「▶ 次へ」：今の箱を終える → 次の箱の時刻が来ていれば、続けて始める。戻すと両方まとめて戻る */
 function step(T,how){var d=T.d,pk=T.en&&T.en.plk,P=pk?plan(d,pk):null,isBox=!!(P&&!P.del&&P.tb),cut=(how==='cut'),b1=null,g=null,nx=null;
   try{b1=kbxFinish(T,cut?'stop':'done',null,true);}catch(e){}
   if(cut&&isBox)mutate(function(){P.cut=1;P.ts=Math.max(Date.now(),(Number(P.ts)||0)+1);});
@@ -137,6 +162,7 @@ function sheetSet(){openSub('<div class="sh-time"><span>⚙ タイムボクシ�
 function onClick(ev){if(!isOpen())return;var q=function(s){return ev.target.closest&&ev.target.closest(s);},b;
   if((b=q('[data-khd]'))){D=b.dataset.khd;SEL=-1;JUMP=true;return paint(true);}
   if((b=q('[data-khw]'))){var n=Number(b.dataset.khw);D=n?addDays(D,n):todayStr();SEL=-1;JUMP=true;return paint(true);}
+  if((b=q('#khNext [data-kba]'))){var rw=b.closest('[data-kb]');try{if(rw)kbxAct(rw.dataset.kb,b.dataset.kba);}catch(e){}return;}
   if((b=q('[data-khgo]')))return go(b.dataset.khgo);
   if((b=q('[data-khrm]')))return drop(b.dataset.khrm);
   if((b=q('[data-khs]'))){var i=Number(b.dataset.khs);SEL=SEL===i?-1:i;return paint(true);}
@@ -145,13 +171,13 @@ function onClick(ev){if(!isOpen())return;var q=function(s){return ev.target.clos
   if(q('#khSet'))return sheetSet();}
 function sync(){try{var pg=$id('page'),on=isOpen(),want=on?'var(--navh,62px)':'',b=$id('navTimer');if(pg&&pg.style.bottom!==want)pg.style.bottom=want;if(b&&b.classList.contains('on')!==on)b.classList.toggle('on',on);}catch(e){}}
 function draw(){var p=$id('page');
-  p.innerHTML='<div class="page-head"><button class="bk" id="pgBk">‹ 戻る</button><span class="tt">⏱ タイムボクシング</span><button type="button" class="kh-set" id="khSet">⚙ 設定</button></div>'+
+  p.innerHTML='<div class="page-head kh-head"><button class="bk" id="pgBk">‹ 戻る</button><span class="tt">⏱ タイムボクシング</span><button type="button" class="kh-set" id="khSet">⚙ 設定</button></div>'+
     '<div class="page-body kh-body"><div id="khWk"></div><div id="khNext"></div><div class="kh-sc" id="khSc"><div class="kh-grid" id="khGrid"></div></div>'+
     '<div class="kh-tray"><div class="kh-th"><span id="khTl"></span><button type="button" class="kh-add" id="khAdd">＋ 足す</button></div><div class="kh-tds" id="khTds"></div></div></div>';
   p.classList.add('open');$id('pgBk').onclick=function(){closePage();};
   try{navPaint();}catch(e){}sync();paint(true);}
-function open(){try{closeSheet();}catch(e){}pageMode=MODE;D=todayStr();SEL=-1;JUMP=true;SIG='';draw();if(!tm)tm=setInterval(function(){paint(false);},1000);}
-function boot(){var p1=document.querySelector('#nvw .nvp'),pg=$id('page');if(!p1||!pg||typeof window.bnNavOrder!=='function'||typeof window.navPaint!=='function'||typeof navGo!=='function'||typeof window.kbxList!=='function'||typeof window.kbxFinish!=='function'||typeof window.kblGoPlan!=='function')return false;
+function open(){try{closeSheet();}catch(e){}pageMode=MODE;D=todayStr();SEL=-1;JUMP=true;SIG='';draw();if(!tm)tm=setInterval(function(){paint(false);if(isOpen())tickRun();},1000);}
+function boot(){var p1=document.querySelector('#nvw .nvp'),pg=$id('page');if(!p1||!pg||typeof window.bnNavOrder!=='function'||typeof window.navPaint!=='function'||typeof navGo!=='function'||typeof window.kbxList!=='function'||typeof window.kbxFinish!=='function'||typeof window.kbxAct!=='function'||typeof window.kblGoPlan!=='function')return false;
   if(!$id('khCss')){var st=document.createElement('style');st.id='khCss';st.textContent=CSS;document.head.appendChild(st);}
   if(!$id('navTimer')){var b=document.createElement('button');b.className='nb';b.id='navTimer';b.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6"/></svg><span>タイム<br>ボクシング</span>';p1.appendChild(b);b.onclick=function(){navGo(open);};}
   if(!window.bnNavOrder.kbh){var o0=window.bnNavOrder,o1=function(ids){var L=o0(ids).filter(function(x){return x!=='navTimer'&&x!=='navBookNotes';});
@@ -160,6 +186,7 @@ function boot(){var p1=document.querySelector('#nvw .nvp'),pg=$id('page');if(!p1
   /* 下の段を出したままにする：元の描き直しが触らない所（このページの style）で場所を空ける。class は取り合いになるので使わない */
   if(!pg.dataset.kbh){pg.dataset.kbh='1';pg.addEventListener('click',onClick);try{if(typeof MutationObserver!=='undefined')new MutationObserver(sync).observe(pg,{attributes:true,attributeFilter:['class'],childList:true});}catch(e){}}
   window.kbhStep=step;
+  try{kbxPaint();}catch(e){}
   try{window.navPaint();}catch(e){}return true;}
 window.kbhOpen=function(){navGo(open);};window.kbhPaint=function(){paint(true);};window.kbhDay=function(d){if(d){D=d;SEL=-1;JUMP=true;paint(true);}return D;};
 var tries=0,t=setInterval(function(){var ok=false;try{ok=boot();}catch(e){}if(ok||++tries>200)clearInterval(t);},150);

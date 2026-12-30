@@ -38,11 +38,11 @@ function list(){var out=[],t=todayStr(),run=null,B=box();try{run=tbRun();}catch(
   [t,addDays(t,-1)].forEach(function(d){var eo=(state.entries||{})[d]||{};Object.keys(eo).forEach(function(key){var en=eo[key];
     try{if(!recOpenOk(d,en))return;}catch(e){return;}
     if(en.mv||(run&&run.rk===key))return;
-    kindsOf(en).forEach(function(k){var id='kt'+key+'_'+k,r=B[id];if(r&&(r.del||r.f))return;
-      var m=r?Number(r.m)||0:std(k);if(!m)return;
+    kindsOf(en).forEach(function(k){var id='kt'+key+'_'+k,r=B[id];if(!r||!r.td||r.del||r.f)return;   /* c50.69：行動ボタンを押しただけでは計り始めない。計るのは、自分で始めた物（やる事の「計る」・箱の「始める」）だけ */
+      var m=Number(r.m)||0;if(!m)return;
       var x=(r&&Array.isArray(r.x))?r.x:[],ext=x.reduce(function(s,v){return s+(Number(v[0])||0);},0),a=startMs(d,en.s);
       out.push({id:id,d:d,key:key,k:k,nm:tdNm(r),en:en,rec:r||null,m:m,ext:ext,n:x.length,a:a,z:a+(m+ext)*60000});});
-    if(en.plk&&!kindsOf(en).some(function(k){return std(k)>0||B['kt'+key+'_'+k];})){var px=((state.plans||{})[d]||{})[en.plk];
+    if(en.plk&&!kindsOf(en).some(function(k){var q=B['kt'+key+'_'+k];return !!(q&&q.td&&!q.del);})){var px=((state.plans||{})[d]||{})[en.plk];
       if(px&&!px.del){var pid='kt'+key+'_pln',pr=B[pid];if(!(pr&&(pr.del||pr.f))){var pm=pr?Number(pr.m)||0:(Number(px.mm)>0?Math.round(Number(px.mm)):((px.hh&&px.e)?durMin(px.hh,px.e,0):0));
         if(pm>0&&pm<=720){var xx=(pr&&Array.isArray(pr.x))?pr.x:[],pe=xx.reduce(function(s,v){return s+(Number(v[0])||0);},0),pa=startMs(d,en.s);
           out.push({id:pid,d:d,key:key,k:'pln',nm:'📅 '+String(px.t||'予定'),en:en,rec:pr||null,m:pm,ext:pe,n:xx.length,a:pa,z:pa+(pm+pe)*60000});}}}}});});
@@ -81,7 +81,7 @@ function change(T,min){put(T.id,{st:'kt',dd:T.d,rk:T.key,k:T.k,m:Math.max(0,Math
 
 /* 帯 */
 function css(){if($id('kbxCss'))return;var s=document.createElement('style');s.id='kbxCss';s.textContent=
-'#kbx{flex:0 0 auto;display:none;flex-direction:column;gap:4px;padding:5px 8px 6px;background:#1f2430;box-sizing:border-box;width:100%;max-height:40dvh;overflow-y:auto;z-index:16;position:relative}'+
+'#kbx{flex:0 0 auto;display:none;flex-direction:column;gap:4px;padding:6px 8px;background:#0b0b0b;box-sizing:border-box;width:100%;max-height:40dvh;overflow-y:auto;z-index:16;position:relative}'+
 '#kbx.on{display:flex}'+
 '.kb-row{border-radius:12px;padding:6px 8px;background:#fff;border-left:6px solid #0bc167;box-sizing:border-box;min-width:0}'+
 '.kb-row.y{border-color:#eab308;background:#fefce8}.kb-row.o{border-color:#f97316;background:#fff7ed}.kb-row.r{border-color:#dc2626;background:#fef2f2}'+
@@ -143,15 +143,11 @@ function jumpFix(){try{var el=$id('kbx'),on=!!(el&&el.classList.contains('on')),
   else if(jf.dataset.kbs){delete jf.dataset.kbs;set(jf,'right','');set(jf,'bottom',(parseFloat(jl.style.bottom)+jl.offsetHeight+8)+'px');}
   set(jf,'visibility',none?'hidden':'');set(jl,'visibility',none?'hidden':'');}catch(e){}}
 function jumpWatch(){try{var jf=$id('jfBtn'),jl=$id('jlBtn');if(!jf||!jl||jf.dataset.kbw||typeof MutationObserver==='undefined')return;jf.dataset.kbw='1';var mo=new MutationObserver(function(){jumpFix();});mo.observe(jf,{attributes:true,attributeFilter:['style']});mo.observe(jl,{attributes:true,attributeFilter:['style']});}catch(e){}}
-function paint(force){var el=host();if(!el)return;var L=list(),now=Date.now(),nr='';
-  try{if(typeof window.kblRevRow==='function')nr=window.kblRevRow(now)||'';}catch(e){}   /* 収益活動の行は、本人が設定で ON にした時だけ（初めは OFF） */
-  var sig=L.map(function(T){return T.id+phase(T,now)+T.m+'/'+T.ext+'/'+T.n+'/'+T.a;}).join('|')+'#'+nr;
-  if(force||sig!==SIG){SIG=sig;el.innerHTML=L.map(function(T){return rowHtml(T,now);}).join('')+nr;el.classList.toggle('on',L.length>0||!!nr);fit();}
-  else L.forEach(function(T){var row=el.querySelector('[data-kb="'+T.id+'"]');if(!row)return;var rem=T.z-now,c=row.querySelector('[data-kbc]'),w=row.querySelector('[data-kbw]'),e=row.querySelector('[data-kbe]');
-    if(c)c.textContent=rem>0?'残り '+span(rem):'⚠ 超過 '+span(-rem);if(w)w.style.width=left(T,now)+'%';if(e)e.textContent=mins(Math.floor((now-T.a)/60000));});
+/* c50.69：日記の上には何も出さない（本人「一番画面上に勝手に表示されるタイムボクシングがウザいから、一旦先にそれを消せ！」2026-12-30）。
+   残り時間と「✓ 完了」「▶ 次へ」は、タイムボクシングの画面の「今の箱」（dev/timer-home.js）にある */
+function paint(force){var el=host();if(!el)return;var L=list();
+  if(force||SIG!=='-'){SIG='-';el.innerHTML='';el.classList.remove('on');fit();}
   return L;}
-
-/* 知らせる（開いている間：色・バイブ・通知。運転中は鳴らさない） */
 function alertOf(L){var now=Date.now(),nc={off:0};try{if(typeof window.kblN==='function')nc=window.kblN();}catch(e){}
   L.forEach(function(T){var ph=phase(T,now)==='r'?'r':'g',k='kt|'+T.id+'|'+T.z+'|'+ph;   /* 知らせるのは予定の時刻に1回だけ。のばしたら、新しい時刻でまた1回 */
   if(LAST[T.id]===k)return;var first=!(T.id in LAST);LAST[T.id]=k;if(first||ph!=='r'||driving()||nc.off)return;
@@ -191,7 +187,7 @@ function sheetCfg(){var y=0;var draw=function(){var K=[];try{K=kindList().filter
       return '<div class="kb-cr"><b>'+esc((x.ic||'')+' '+(x.lb||x.id))+'</b><label>⏱ 時間<select data-kbs="'+esc(x.id)+'" aria-label="'+esc(x.lb||x.id)+' の標準時間"><option value="0"'+(v?'':' selected')+'>なし</option>'+
         MINS.map(function(n){return '<option value="'+n+'"'+(n===v?' selected':'')+'>'+mins(n)+'</option>';}).join('')+(custom?'<option value="'+v+'" selected>'+mins(v)+'</option>':'')+'<option value="x">自分で入れる</option></select></label>'+
         (v?'<label>＋ 延長<select data-kbx="'+esc(x.id)+'" aria-label="'+esc(x.lb||x.id)+' の延長の上限"><option value="0"'+(c?'':' selected')+'>何回でも</option>'+CAPS.map(function(n){return '<option value="'+n+'"'+(n===c?' selected':'')+'>'+n+'回まで</option>';}).join('')+'</select></label>':'')+hintOf(x.id)+'</div>';};
-    openSub('<div class="sh-time"><span>⏱ 行動ごとの標準時間</span></div><div class="sh-note" style="text-align:left">行動ボタンを押して記録を始めると、この時間でタイマーが動く。「なし」は計らない。変えても、過去の記録は変わらない。📊 を押すと、過去の実績（平均・中央値など）を見て決められる。</div>'+
+    openSub('<div class="sh-time"><span>⏱ 行動ごとの標準時間</span></div><div class="sh-note" style="text-align:left">「📊 数字を見る」で、実績と比べる目安の時間。行動ボタンを押しただけでは計り始めない（計るのは、自分で始めた箱だけ）。変えても、過去の記録は変わらない。📊 を押すと、過去の実績（平均・中央値など）を見て決められる。</div>'+
       '<div class="kb-cfg" id="kbCfgL"><div class="kb-ct">⏱ 時間が入っている行動（'+A.length+'）</div>'+A.map(row).join('')+'<div class="kb-ct">ほかの行動（なし）</div>'+Bk.map(row).join('')+'</div>'+
       '<div class="sh-btns" style="margin-top:12px"><button class="savebtn" id="kbNo">閉じる</button></div>',null);
     var S=$id('sheet2'),Lz=$id('kbCfgL');Lz.scrollTop=y;
@@ -258,7 +254,7 @@ function sheetNightAsk(T){var now=Date.now(),W=warnOf(T,nightInfo(now),now);if(!
   S.querySelectorAll('[data-kbw]').forEach(function(b){b.onclick=function(){var T2=cur();closeSub();if(T2){put(T2.id,Object.assign(baseOf(T2),{w:['go',b.dataset.kbw,Date.now()]}));try{toast('理由を記録した（'+b.dataset.kbw+'）');}catch(e){}}paint(true);};});
   $id('kbNo').onclick=function(){closeSub();};}
 function sheetNight(){var C=ncfg(),row=function(id,ic,lb,v){return '<label class="kb-nr"><span>'+ic+' '+lb+'</span><input type="time" id="'+id+'" lang="ja-JP" value="'+esc(v)+'"></label>';};
-  openSub('<div class="sh-time"><span>🌙 夜の目標時刻</span></div><div class="sh-note" style="text-align:left">作業終了の3時間前から、上の帯に「あと何分」が出る。就寝・起床は「⏰ 注意の時刻」と同じ物（ここで変えると両方変わる）。</div>'+
+  openSub('<div class="sh-time"><span>🌙 夜の目標時刻</span></div><div class="sh-note" style="text-align:left">作業終了の30分前と作業終了の時刻に、1回ずつ知らせる。就寝・起床は「⏰ 注意の時刻」と同じ物（ここで変えると両方変わる）。</div>'+
     '<div class="kb-nrs">'+iosSw('kbNon',C.on,'<b>🌙 夜の知らせを出す</b>','','kb-sw')+row('kbNpc','🔌','PCを充電しながら使わない',C.pc)+row('kbNwe','✋','新しい作業・AIへの指示を終える',C.wend)+row('kbNpr','🧳','明日の準備を終える',C.prep)+row('kbNbd','💤','就寝',C.bed)+row('kbNwk','🌞','起床',C.wake)+row('kbNac','🚀','活動開始',C.act)+
     '<label class="kb-nr"><span>😴 目標の睡眠</span><select id="kbNsl" aria-label="目標の睡眠時間">'+[300,330,360,390,420,450,480,510,540].map(function(n){return '<option value="'+n+'"'+(n===C.slp?' selected':'')+'>'+mins(n)+'</option>';}).join('')+(([300,330,360,390,420,450,480,510,540].indexOf(C.slp)<0)?'<option value="'+C.slp+'" selected>'+mins(C.slp)+'</option>':'')+'</select></label></div>'+
     '<button type="button" class="chip" id="kbNfill" style="margin-top:10px;min-height:36px">📋 就寝 00:30・起床 07:30 を入れる</button>'+
@@ -278,8 +274,8 @@ function sheetCfgOrChg(T){sheetChg(T);}
 function setRow(){}
 
 function tick(){try{if(typeof state==='undefined'||!state||!state.entries)return;var L=paint(false)||[];keep(L);alertOf(L);fit();setRow();jumpWatch();}catch(e){}}
-window.kbxFinish=finish;window.kbxNight=nightInfo;window.kbxNightCfg=sheetNight;window.kbxList=list;window.kbxStd=std;window.kbxPaint=function(){return paint(true);};window.kbxCfg=sheetCfg;window.kbxTick=tick;
-var VER='c50.67';
+window.kbxAct=function(id,a){var T=list().filter(function(o){return o.id===id;})[0];if(T)act(T,a);return !!T;};window.kbxFinish=finish;window.kbxNight=nightInfo;window.kbxNightCfg=sheetNight;window.kbxList=list;window.kbxStd=std;window.kbxPaint=function(){return paint(true);};window.kbxCfg=sheetCfg;window.kbxTick=tick;
+var VER='c50.69';
 ['timer-stats','timer-link','timer-home'].forEach(function(f){try{var sp=document.createElement('script');sp.src='./dev/'+f+'.js?v='+VER;document.head.appendChild(sp);}catch(e){}});
 var boot=setInterval(function(){if(typeof recOpenOk!=='function'||typeof mutate!=='function'||typeof kindOf!=='function'||typeof openSub!=='function'||!document.querySelector('.app'))return;clearInterval(boot);
   tick();setInterval(tick,1000);try{var pg=$id('page');if(pg&&typeof MutationObserver!=='undefined')new MutationObserver(function(){setRow();}).observe(pg,{childList:true,subtree:true});}catch(e){}   /* 設定の画面が描き直されても、入口がすぐ戻る */

@@ -48,18 +48,22 @@ async function run(engine,name,opts){
    P.querySelectorAll('.kh-it').forEach(it=>{const r=it.getBoundingClientRect();it.querySelectorAll('button,.nm').forEach(b=>{const q=b.getBoundingClientRect();if(q.left<r.left-0.5||q.right>r.right+0.5||q.top<r.top-0.5||q.bottom>r.bottom+0.5)bad.push('inner-out:'+b.textContent.slice(0,8));});
      const bs=[...it.querySelectorAll('button,.nm')].map(b=>b.getBoundingClientRect());bs.forEach((a,i)=>bs.forEach((b,j)=>{if(i<j&&a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5)bad.push('inner-overlap');}));
      it.querySelectorAll('button').forEach(b=>{if(b.getBoundingClientRect().height<33.5)bad.push('low:'+b.textContent);});});
-   const parts=['khWk','khNext','khSc'].map(i=>document.getElementById(i).getBoundingClientRect()).concat([P.querySelector('.kh-tray').getBoundingClientRect(),document.getElementById('nav').getBoundingClientRect()]).filter(r=>r.height>0);
+   const parts=['khWk','khNext','khSc'].map(i=>document.getElementById(i).getBoundingClientRect()).concat([P.querySelector('.kh-tray').getBoundingClientRect()]).filter(r=>r.height>0);
+   if(P.querySelector('.kh-body').getBoundingClientRect().bottom>document.getElementById('nav').getBoundingClientRect().top+0.5)bad.push('page-under-nav');
    for(let i=1;i<parts.length;i++)if(parts[i].top<parts[i-1].bottom-0.5)bad.push('stack:'+i);
    if(sr.height<150)bad.push('grid-small:'+Math.round(sr.height));
-   const k=document.getElementById('kbx');if(k&&k.classList.contains('on')){const kr=k.getBoundingClientRect();if(pr.top<kr.bottom-0.5)bad.push('under-strip');
-     k.querySelectorAll('.kb-row').forEach(row=>{const rr=row.getBoundingClientRect();if(row.scrollWidth>row.clientWidth+1)bad.push('strip-scroll');row.querySelectorAll('button,.kb-nm,.kb-cd').forEach(b=>{const q=b.getBoundingClientRect();if(q.left<rr.left-0.5||q.right>rr.right+0.5||q.bottom>rr.bottom+0.5)bad.push('strip-out:'+b.textContent.slice(0,6));if(b.scrollWidth>b.clientWidth+1)bad.push('strip-clip:'+b.textContent.slice(0,6));});
-       const bs=[...row.querySelectorAll('button,.kb-nm,.kb-cd')].map(b=>b.getBoundingClientRect());bs.forEach((a,i)=>bs.forEach((b,j)=>{if(i<j&&a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5)bad.push('strip-overlap');}));
-       row.querySelectorAll('button').forEach(b=>{if(b.getBoundingClientRect().height<39.5)bad.push('strip-low');});});}
+   const k=document.getElementById('kbx');if(k&&k.classList.contains('on'))bad.push('strip-shown');if(document.querySelectorAll('#kbx .kb-row').length)bad.push('strip-rows');
+   P.querySelectorAll('#khNext .kh-run').forEach(row=>{const rr=row.getBoundingClientRect();if(rr.left<pr.left-0.5||rr.right>pr.right+0.5)bad.push('run-out');if(row.scrollWidth>row.clientWidth+1)bad.push('run-scroll');
+     row.querySelectorAll('button,.nm,.num,.hd span').forEach(b=>{const q=b.getBoundingClientRect();if(q.left<rr.left-0.5||q.right>rr.right+0.5||q.top<rr.top-0.5||q.bottom>rr.bottom+0.5)bad.push('run-inner-out:'+b.textContent.slice(0,6));if(b.scrollWidth>b.clientWidth+1)bad.push('run-clip:'+b.textContent.slice(0,6));});
+     const bs=[...row.querySelectorAll('button,.nm,.num')].map(b=>b.getBoundingClientRect());bs.forEach((a,i)=>bs.forEach((b,j)=>{if(i<j&&a.left<b.right-0.5&&b.left<a.right-0.5&&a.top<b.bottom-0.5&&b.top<a.bottom-0.5)bad.push('run-overlap');}));
+     row.querySelectorAll('button').forEach(b=>{if(b.getBoundingClientRect().height<43.5)bad.push('run-low');});});
+   if(getComputedStyle(P.querySelector('.kh-body')).backgroundColor!=='rgb(11, 11, 11)')bad.push('not-black');
+   if(sr.height<149.5)bad.push('day-column-squeezed');
    return {bad,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth};});
   assert.deepEqual(g.bad,[],tag+' layout');assert.ok(g.sw<=g.cw+1,tag+' no sideways scroll');};
  await page.clock.setFixedTime(new Date('2026-12-28T14:40:00+09:00'));
  await page.goto('https://fixture.invalid/',{waitUntil:'domcontentloaded',timeout:30000});
- await page.waitForFunction(()=>window.testReady&&typeof kbxList==='function'&&typeof kbhOpen==='function'&&typeof kbhStep==='function'&&!!document.getElementById('navTimer')&&bnNavOrder.kbh===1);
+ await page.waitForFunction(()=>window.testReady&&typeof kbxList==='function'&&typeof kbhOpen==='function'&&typeof kbhStep==='function'&&typeof kbxAct==='function'&&!!document.getElementById('navTimer')&&bnNavOrder.kbh===1);
  if(fonts)await page.evaluate(()=>Promise.race([document.fonts.load('800 14px "M PLUS Rounded 1c"','残り時間'),new Promise(r=>setTimeout(r,6000))]));
  await at('2026-12-28T14:40:00');
  await page.evaluate(()=>{const T='2026-12-28';window.DAY=T;
@@ -118,22 +122,25 @@ async function run(engine,name,opts){
  s=await page.evaluate(k=>[CLS(k.a),CLS('pF'),document.getElementById('khNext').textContent],{a:K['見積もりを送る']});
  assert.deepEqual(s,['box:▶ 始める,✕ 外す','fix:▶ 始める','次の箱　15:00見積もりを送る▶ 始める']);
  await chk('placed');await shot('2-placed');
- // 3) start the box: one line on top with two buttons only
+ // 3) start the box: nothing appears above the diary; the running box sits on top of this page with a countdown and two buttons only
  await hit('#khNext [data-khgo]');
- s=await page.evaluate(k=>{const L=kbxList(),T=L[0]||{},el=document.getElementById('kbx');return {n:L.length,nm:T.nm,m:T.m,td:(state.tbox[T.id]||{}).td,pln:T.k,rows:el.querySelectorAll('.kb-row').length,btn:[...el.querySelectorAll('button')].map(b=>b.dataset.kba+':'+b.textContent).join(','),
-   old:el.querySelectorAll('.kb-night,.kb-warn,.kb-btns,.kb-mini,.kb-sub').length,bar:el.querySelectorAll('.kb-bar i').length,cd:el.querySelector('[data-kbc]').textContent,cls:CLS(k),next:document.getElementById('khNext').innerHTML,done:state.plans[DAY][k].done,sheet:document.getElementById('ovl2').classList.contains('open')};},K['見積もりを送る']);
- assert.deepEqual({n:s.n,nm:s.nm,m:s.m,td:s.td,pln:s.pln,rows:s.rows,btn:s.btn,old:s.old,bar:s.bar,cls:s.cls,next:s.next,done:s.done,sheet:s.sheet},{n:1,nm:'📅 見積もりを送る',m:30,td:TA,pln:'pln',rows:1,btn:'done:✓ 完了,cut:▶ 次へ',old:0,bar:1,cls:'run:',next:'',done:true,sheet:false});
- assert.match(s.cd,/^残り (29|30)分/);
+ s=await page.evaluate(k=>{const L=kbxList(),T=L[0]||{},el=document.getElementById('kbx'),R=[...document.querySelectorAll('#khNext .kh-run')],r=R[0];
+  return {n:L.length,nm:T.nm,m:T.m,td:(state.tbox[T.id]||{}).td,pln:T.k,strip:el.classList.contains('on'),srows:el.children.length,rows:R.length,name:r.querySelector('.nm').textContent,hd:r.querySelector('.hd').textContent,
+   btn:[...r.querySelectorAll('button')].map(b=>b.dataset.kba+':'+b.textContent).join(','),bar:r.querySelectorAll('.kh-pb i').length,cd:r.querySelector('[data-khc]').textContent,cls:CLS(k),nx:document.querySelectorAll('#khNext .kh-nx').length,done:state.plans[DAY][k].done,
+   sheet:document.getElementById('ovl2').classList.contains('open'),kbxh:getComputedStyle(document.documentElement).getPropertyValue('--kbxh').trim()};},K['見積もりを送る']);
+ const cd3=s.cd;delete s.cd;
+ assert.deepEqual(s,{n:1,nm:'📅 見積もりを送る',m:30,td:TA,pln:'pln',strip:false,srows:0,rows:1,name:'📅 見積もりを送る',hd:'今の箱　14:40 – 15:10残り',btn:'done:✓ 完了,cut:▶ 次へ',bar:1,cls:'run:',nx:0,done:true,sheet:false,kbxh:'0px'});
+ assert.match(cd3,/^(29|30):\d\d$/);
  const idA=await page.evaluate(()=>kbxList()[0].id);
  await chk('running');await shot('3-running');
  // a second box cannot start while one is running
  await hit('#khGrid .kh-it[data-khk="'+K['DMを5通送る']+'"] [data-khgo]');assert.equal(await page.evaluate(()=>kbxList().length),1);
  // 4) time is up: red, one alert, the same two buttons. "next" cuts the box, returns the to-do, and starts the next box
  await at('2026-12-28T15:12:00');await rp();
- s=await page.evaluate(()=>{const r=document.querySelector('#kbx .kb-row');return [r.classList.contains('r'),r.querySelector('[data-kbc]').textContent.slice(0,4),[...r.querySelectorAll('button')].map(b=>b.dataset.kba).join(),document.getElementById('ovl2').classList.contains('open')];});
- assert.deepEqual(s,[true,'⚠ 超過','done,cut',false]);await chk('over');await shot('4-over');
+ s=await page.evaluate(()=>{const r=document.querySelector('#khNext .kh-run');return [r.classList.contains('r'),r.querySelector('[data-khl]').textContent,r.querySelector('[data-khc]').textContent.slice(0,4),[...r.querySelectorAll('button')].map(b=>b.dataset.kba).join(),document.getElementById('ovl2').classList.contains('open')];});
+ assert.deepEqual(s,[true,'超過','+02:','done,cut',false]);await chk('over');await shot('4-over');
  await at('2026-12-28T15:25:00');await rp();
- const cutNext=async()=>{await hit('#kbx [data-kb="'+idA+'"] [data-kba="cut"]');await rp();
+ const cutNext=async()=>{await hit('#khNext [data-kb="'+idA+'"] [data-kba="cut"]');await rp();
   return page.evaluate(k=>{const L=kbxList(),T=L[0]||{},E=state.entries[DAY],a=E[state.plans[DAY][k.a].rk];return {aEnd:!!a.e,f:state.tbox[k.id].f,cut:state.plans[DAY][k.a].cut,aDone:tdDone(Object.assign({id:k.ta},state.todos[k.ta])),tray:TRAY(),n:L.length,nm:T.nm,td:(state.tbox[T.id]||{}).td,
     ub:UB(),a:CLS(k.a),b:CLS(k.b),sheet:document.getElementById('ovl2').classList.contains('open')};},{a:K['見積もりを送る'],b:K['DMを5通送る'],id:idA,ta:TA});};
  s=await cutNext();
@@ -148,7 +155,7 @@ async function run(engine,name,opts){
  // 5) "done" finishes the to-do as well; the next box is far away, so nothing starts by itself
  await at('2026-12-28T15:50:00');await rp();
  const idB=await page.evaluate(()=>kbxList()[0].id);
- await hit('#kbx [data-kb="'+idB+'"] [data-kba="done"]');await rp();
+ await hit('#khNext [data-kb="'+idB+'"] [data-kba="done"]');await rp();
  s=await page.evaluate(k=>({bDone:tdDone(Object.assign({id:k.tb},state.todos[k.tb])),f:state.tbox[k.id].f,n:kbxList().length,strip:document.getElementById('kbx').classList.contains('on'),b:CLS(k.b),tray:TRAY(),next:document.getElementById('khNext').textContent,ub:UB()}),{b:K['DMを5通送る'],id:idB,tb:TB});
  assert.deepEqual({bDone:s.bDone,f:s.f,n:s.n,strip:s.strip,b:s.b,tray:s.tray,next:s.next},{bDone:true,f:'done',n:0,strip:false,b:'done:',tray:['＋ 見積もりを送る'],next:'次の箱　17:00請求書を作る▶ 始める'});
  assert.match(s.ub,/DMを5通送る 完了/);assert.ok(!s.ub.includes('→'));
