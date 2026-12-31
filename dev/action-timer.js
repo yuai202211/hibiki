@@ -38,11 +38,11 @@ function list(){var out=[],t=todayStr(),run=null,B=box();try{run=tbRun();}catch(
   [t,addDays(t,-1)].forEach(function(d){var eo=(state.entries||{})[d]||{};Object.keys(eo).forEach(function(key){var en=eo[key];
     try{if(!recOpenOk(d,en))return;}catch(e){return;}
     if(en.mv||(run&&run.rk===key))return;
-    kindsOf(en).forEach(function(k){var id='kt'+key+'_'+k,r=B[id];if(!r||!r.td||r.del||r.f)return;   /* c50.69：行動ボタンを押しただけでは計り始めない。計るのは、自分で始めた物（やる事の「計る」・箱の「始める」）だけ */
+    kindsOf(en).forEach(function(k){var id='kt'+key+'_'+k,r=B[id];if(!r||!(r.td||r.dc)||r.del||r.f)return;   /* c50.69：行動ボタンを押しただけでは計り始めない。計るのは、自分で始めた物（やる事の「計る」・箱の「始める」）だけ */
       var m=Number(r.m)||0;if(!m)return;
-      var x=(r&&Array.isArray(r.x))?r.x:[],ext=x.reduce(function(s,v){return s+(Number(v[0])||0);},0),a=startMs(d,en.s);
+      var x=(r&&Array.isArray(r.x))?r.x:[],ext=x.reduce(function(s,v){return s+(Number(v[0])||0);},0),a=Number(r.a0)||startMs(d,en.s);   /* a0：意思決定タイマーは「始める」を押した時刻から計る（c50.71） */
       out.push({id:id,d:d,key:key,k:k,nm:tdNm(r),en:en,rec:r||null,m:m,ext:ext,n:x.length,a:a,z:a+(m+ext)*60000});});
-    if(en.plk&&!kindsOf(en).some(function(k){var q=B['kt'+key+'_'+k];return !!(q&&q.td&&!q.del);})){var px=((state.plans||{})[d]||{})[en.plk];
+    if(en.plk&&!kindsOf(en).some(function(k){var q=B['kt'+key+'_'+k];return !!(q&&(q.td||q.dc)&&!q.del);})){var px=((state.plans||{})[d]||{})[en.plk];
       if(px&&!px.del){var pid='kt'+key+'_pln',pr=B[pid];if(!(pr&&(pr.del||pr.f))){var pm=pr?Number(pr.m)||0:(Number(px.mm)>0?Math.round(Number(px.mm)):((px.hh&&px.e)?durMin(px.hh,px.e,0):0));
         if(pm>0&&pm<=720){var xx=(pr&&Array.isArray(pr.x))?pr.x:[],pe=xx.reduce(function(s,v){return s+(Number(v[0])||0);},0),pa=startMs(d,en.s);
           out.push({id:pid,d:d,key:key,k:'pln',nm:'📅 '+String(px.t||'予定'),en:en,rec:pr||null,m:pm,ext:pe,n:xx.length,a:pa,z:pa+(pm+pe)*60000});}}}}});});
@@ -277,7 +277,7 @@ function setRow(){}
 
 function tick(){try{if(typeof state==='undefined'||!state||!state.entries)return;var L=paint(false)||[];keep(L);alertOf(L);fit();setRow();jumpWatch();}catch(e){}}
 window.kbxAct=function(id,a){var T=list().filter(function(o){return o.id===id;})[0];if(T)act(T,a);return !!T;};window.kbxFinish=finish;window.kbxNight=nightInfo;window.kbxNightCfg=sheetNight;window.kbxList=list;window.kbxStd=std;window.kbxPaint=function(){return paint(true);};window.kbxCfg=sheetCfg;window.kbxTick=tick;
-var VER='c50.70';
+var VER='c50.71';
 ['timer-stats','timer-link','timer-home'].forEach(function(f){try{var sp=document.createElement('script');sp.src='./dev/'+f+'.js?v='+VER;document.head.appendChild(sp);}catch(e){}});
 var boot=setInterval(function(){if(typeof recOpenOk!=='function'||typeof mutate!=='function'||typeof kindOf!=='function'||typeof openSub!=='function'||!document.querySelector('.app'))return;clearInterval(boot);
   tick();setInterval(tick,1000);try{var pg=$id('page');if(pg&&typeof MutationObserver!=='undefined')new MutationObserver(function(){setRow();}).observe(pg,{childList:true,subtree:true});}catch(e){}   /* 設定の画面が描き直されても、入口がすぐ戻る */

@@ -1,9 +1,9 @@
 /* HIBIKI Service Worker：オフラインでも開けるようにする。
    index.html は「まずネット、だめならキャッシュ」（新しい版をすぐ拾う）。アイコン類は「キャッシュ優先」。
    データ（Supabase の API）と写真はここでは触らない（アプリが自分で端末に控える）。 */
-const VER='hibiki-c50.70';
+const VER='hibiki-c50.71';
 const CORE=['./','./index.html','./dev/home-place.js?v=c50.48','./todo-flow.css?v=c50.39','./dev/todo-carry.js?v=c50.42','./dev/todo-single.js?v=c50.43','./dev/night-goal.js?v=c50.49','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-512-maskable.png','./apple-touch-icon.png'];
-CORE.push('./dev/diary-search.js?v=c50.52','./dev/jump-latest.js?v=c50.57','./dev/group-day.js?v=c50.60','./dev/move-wait.js?v=c50.62','./dev/action-timer.js?v=c50.70','./dev/timer-stats.js?v=c50.70','./dev/timer-link.js?v=c50.70','./dev/timer-home.js?v=c50.70');
+CORE.push('./dev/diary-search.js?v=c50.52','./dev/jump-latest.js?v=c50.57','./dev/group-day.js?v=c50.60','./dev/move-wait.js?v=c50.62','./dev/action-timer.js?v=c50.71','./dev/timer-stats.js?v=c50.71','./dev/timer-link.js?v=c50.71','./dev/timer-home.js?v=c50.71');
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VER).then(c=>c.addAll(CORE).catch(()=>{})).then(()=>self.skipWaiting()));
 });
@@ -59,7 +59,8 @@ self.addEventListener('notificationclick',e=>{e.notification.close();
   let u='./';try{const w=e.notification.data&&e.notification.data.url;if(w){const x=new URL(w,self.registration.scope);if(x.origin===self.location.origin)u=x.href;}}catch(z){}
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{
     const isCk=String(e.notification.tag||'').indexOf('ck|')===0;   /* c34.0 */
-    for(const c of cs){if(isCk)try{c.postMessage({hibiki:'ck'});}catch(z){}if('focus' in c)return Promise.resolve().then(()=>c.focus()).catch(()=>self.clients.openWindow&&self.clients.openWindow(u));}   /* c20.6：focus() が拒まれたら開き直す（ホーム画面のアプリで前面に出せない時） */
+    const isKp=String(e.notification.tag||'').indexOf('kbp|')===0;if(isKp)u=new URL('./?kbp=1',self.registration.scope).href;   /* c50.71：21時の翌日準備の通知は、その画面を開く */
+    for(const c of cs){if(isCk)try{c.postMessage({hibiki:'ck'});}catch(z){}if(isKp)try{c.postMessage({hibiki:'kbp'});}catch(z){}if('focus' in c)return Promise.resolve().then(()=>c.focus()).catch(()=>self.clients.openWindow&&self.clients.openWindow(u));}   /* c20.6：focus() が拒まれたら開き直す（ホーム画面のアプリで前面に出せない時） */
     if(self.clients.openWindow)return self.clients.openWindow(u);}));});
 /* ページからの「新しい版に入れ替えて」 */
 self.addEventListener('message',e=>{if(e.data==='skipWaiting')self.skipWaiting();});
