@@ -8,13 +8,14 @@ vm.runInContext(section('const KIND_BASE=','function coLb()')+section('function 
 vm.runInContext(fs.readFileSync(path.join(__dirname,'multi-select.js'),'utf8'),ctx);
 const run=s=>vm.runInContext(s,ctx);
 run('function kindList(){return KIND_BASE.map(b=>kindOf(b[0]));}');
-const roots=run('wkOpts(WK_ROOT)');for(const [id,label] of [['email_send','📧 メール送信'],['email_read','📥 メール確認']])assert.equal(roots.find(x=>x[0]===id)[1],label);
+const roots=run('wkOpts(WK_ROOT)');for(const [id,label] of [['email_send','📧 メール送信'],['email_read','📥 メール確認'],['doc','📄 資料・文章の確認']])assert.equal(roots.find(x=>x[0]===id)[1],label);
 assert.equal(run("wkOpts(WK_ROOT.nx('car').nx('scr').nx('cis')).find(x=>x[0]==='c_shitami')[1]"),'🔍 下見検索');
 assert.equal(run("wkOpts(WK_ROOT.nx('car').nx('proc')).find(x=>x[0]==='c_inspection')[1]"),'🚘 車検');
 assert.equal(run("wkQ(WK_ROOT.nx('car').nx('scr').nx('cis'))"),'業者用画面のどれ？');
 for(const [id,steps,label] of [
  ['email_send',['email_send','pc','desk'],'メール送信'],
  ['email_read',['email_read','phone','move'],'メール確認'],
+ ['doc',['doc','pc','desk'],'資料・文章の確認'],
  ['c_shitami',['car','scr','cis','c_shitami','pc','desk'],'下見検索'],
  ['c_inspection',['car','proc','c_inspection'],'車検'],
  ['mendan',['mendan','face'],'面談'],
@@ -39,7 +40,7 @@ assert.equal(run("wkKind(['car','scr','cis','mkt'])"),'mkt');assert.equal(run("w
 assert.equal(run("WK_HW.o().find(x=>x[0]==='mail')[1]"),'✉️ メール・掲載サイト');
 assert.equal(run("kindOf('c_shaken').lb"),'車検証コピー依頼');
 assert.equal(run("kindOf('c_inspection').g"),'V');
-assert.deepEqual(Array.from(run('wkOpts(WK_ROOT)'),x=>x[0]),['ai','car','tel','nb','email_send','email_read','mendan','shodan','wtalk','wresearch']);
+assert.deepEqual(Array.from(run('wkOpts(WK_ROOT)'),x=>x[0]),['ai','car','tel','nb','email_send','email_read','doc','mendan','shodan','wtalk','wresearch']);
 assert.deepEqual(Array.from(run("wkOpts(WK_ROOT.nx('car'))")).slice(-2).map(x=>x[1]),['🔍 AA会場で下見','🔨 AA会場でセリ']);
 for(const k of ['mendan','shodan','wtalk','wresearch'])assert.equal(run("wkHide({k:'"+k+"'})"),true);
 assert.equal(run("wkKind(['tel','car','c_talk'])"),'c_talk');
