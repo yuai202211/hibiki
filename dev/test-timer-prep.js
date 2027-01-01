@@ -19,7 +19,7 @@ async function run(engine,name,opts){
   const u=new URL(r.request().url());
   if(u.origin==='https://fixture.invalid'){
    if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:html});
-   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link|timer-home)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
+   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link|timer-home|timer-rank)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
    if(/^\/(dev\/[a-z-]+\.js|todo-flow\.css)$/.test(u.pathname))return r.fulfill({path:path.join(root,u.pathname)});
   }
   if(fonts&&/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return r.continue();

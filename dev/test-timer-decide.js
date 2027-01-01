@@ -20,7 +20,7 @@ async function run(engine,name,opts){
   const u=new URL(r.request().url());
   if(u.origin==='https://fixture.invalid'){
    if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:html});
-   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link|timer-home)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
+   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link|timer-home|timer-rank)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
    if(/^\/(dev\/[a-z-]+\.js|todo-flow\.css)$/.test(u.pathname))return r.fulfill({path:path.join(root,u.pathname)});
   }
   if(fonts&&/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return r.continue();
@@ -64,7 +64,7 @@ async function run(engine,name,opts){
  const B4='go:🟢 決断・実行,hold:🟡 保留,wait:🔵 返答待ち,no:🔴 やらない';
  // 1) the start button sits on top of the time boxing page; the diary button alone starts nothing
  await bump();await page.evaluate(()=>kbhOpen());await page.waitForSelector('#khNext .kh-dc');
- assert.equal(await page.evaluate(()=>document.querySelector('#khNext .kh-dc').textContent),'迷ったら時間を切って決める▶ 判断を始める（15分）');await fit('#khNext .kh-dc','start');await shot('1-start');
+ assert.equal(await page.evaluate(()=>document.querySelector('#khNext .kh-dc').textContent),'迷ったら時間を切って決める／予定が崩れた・空き時間ができたら代わりを出す▶ 判断（15分）🔀 予定が崩れた');await fit('#khNext .kh-dc','start');await shot('1-start');
  await bump();await page.evaluate(()=>mutate(()=>{state.entries[DAY].s0={k:'seiri',s:'14:30',p:'',t:'テストの見積もりの値段',ph:[],ts:Date.now()};}));await rp();
  assert.deepEqual(await page.evaluate(()=>[kbxList().length,!!document.querySelector('#khNext .kh-dc'),document.getElementById('kbx').children.length]),[0,true,0],'the diary button alone starts nothing');
  // 2) one tap: 15 minutes from now, on the record that is already open (no second record)

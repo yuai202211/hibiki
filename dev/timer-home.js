@@ -89,6 +89,7 @@ var CSS='#navTimer span{font-size:9px;line-height:1.1;letter-spacing:-.2px;white
 '.kh-todo{display:block;width:100%;box-sizing:border-box;min-height:46px;margin:0 0 10px;border:1px solid #0b0b0b;border-radius:6px;background:#0b0b0b;color:#fff;font:inherit;font-size:15px;font-weight:700;letter-spacing:.04em;white-space:nowrap;padding:6px 10px}'+
 '.kh-dc{background:#111;border:1px solid #2c2c2c;border-radius:6px;padding:8px 12px 10px}.kh-dc+.kh-nx{margin-top:6px}.kh-dc small{display:block;font-size:11.5px;font-weight:500;color:#b3b3b3;letter-spacing:.04em;text-align:left;margin-bottom:6px}'+
 '.kh-dc button{display:block;width:100%;box-sizing:border-box;min-height:44px;border-radius:4px;background:#fff;color:#0b0b0b;border:1px solid #fff;font-size:15px;font-weight:700;letter-spacing:.04em;white-space:nowrap;padding:4px 6px}'+
+'.kh-pair{display:flex;gap:6px}.kh-dc .kh-pair button{flex:1 1 0;min-width:0;font-size:14.5px;padding:4px 4px}.kh-dc .kh-pair button.g{background:transparent;color:#fff;border-color:#878787}'+
 '.kh-four{display:flex;gap:6px;margin-top:8px}.kh-four button{flex:1 1 auto;min-height:40px;border:1px solid #5e5e5e;border-radius:4px;background:transparent;color:#fff;font-size:13px;font-weight:700;white-space:nowrap;padding:2px 6px}.kh-four button.on{background:#fff;color:#0b0b0b;border-color:#fff}'+
 '.kh-dec .kh-two{margin-top:6px}.kh-dec .kh-two button{font-size:14px;letter-spacing:0}.kh-dec .kh-p3{margin-top:6px;color:#fff;border-color:#878787}'+
 '.kh-top{background:#111;border:1px solid #2c2c2c;border-radius:6px;padding:8px 12px 10px}#khTop:empty,#khPrep:empty{display:none}.kh-top .hd{display:flex;align-items:center;gap:8px}.kh-top .hd span{flex:1;min-width:0;font-size:12px;font-weight:700;color:#b3b3b3;letter-spacing:.04em;text-align:left}'+
@@ -106,7 +107,7 @@ var CSS='#navTimer span{font-size:9px;line-height:1.1;letter-spacing:-.2px;white
 '.kh-btn .ic{flex:0 0 auto;font-size:22px;width:30px;text-align:center}.kh-btn .tx{flex:1;min-width:0}.kh-btn .tx b{display:block;font-size:14.5px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}'+
 '.kh-btn .tx small{display:block;font-size:11.5px;font-weight:500;color:#b3b3b3;line-height:1.4;overflow-wrap:anywhere}';
 var BTN=[['cfg','⏱','標準時間を決める','行動ボタンごとの時間'],['night','🌙','夜の時刻を決める','PCを閉じる・作業終了・就寝・起床'],['ntf','🔔','時間の知らせ','予定の時間に1回だけ・音'],
-  ['rev','💰','収益活動','今日の実績・1日の目標・数える行動'],['ask','📍','着いた時に聞く','「この場所では聞かない」にした場所を戻す'],['prep','🌃','翌日準備（毎日21時）','手帳・反省・明日の予定・最重要3つ・稼ぐ行動・代替案・箱'],['ana','📊','数字を見る','予定と実績・超過・前の期間との比較'],['copy','📋','会議用にコピー','この7日の項目と数字だけ。日記の本文は入らない']];
+  ['rev','💰','収益活動','今日の実績・1日の目標・数える行動'],['ask','📍','着いた時に聞く','「この場所では聞かない」にした場所を戻す'],['prep','🌃','翌日準備（毎日21時）','手帳・反省・明日の予定・最重要3つ・稼ぐ行動・代替案・箱'],['rank','🏷','収益ランクと配分','S〜G のランク・目標との差・足りない仕事'],['ana','📊','数字を見る','予定と実績・超過・前の期間との比較'],['copy','📋','会議用にコピー','この7日の項目と数字だけ。日記の本文は入らない']];
 
 function weekHtml(){var t=todayStr(),o=dobj(D),s=addDays(D,-o.getDay()),h='<div class="kh-wh"><b>'+(o.getMonth()+1)+'月</b><button type="button" data-khw="-7">‹ 前の週</button><button type="button" data-khw="0">今日</button><button type="button" data-khw="7">次の週 ›</button></div><div class="kh-wd">';
   for(var i=0;i<7;i++){var d=addDays(s,i);h+='<button type="button" class="kh-d'+(d===t?' on':'')+(d===D?' sel':'')+'" data-khd="'+d+'" aria-pressed="'+(d===D)+'"><small>'+WD[i]+'</small><b>'+Number(d.slice(8,10))+'</b></button>';}
@@ -129,7 +130,7 @@ function contHtml(){if(!CONT)return '';var x=(state.todos||{})[CONT.td],ok=!!(x&
   if(!ok){CONT=null;return '';}
   return '<div class="kh-cont" data-khcont="'+esc(CONT.td)+'"><small>途中で切った</small><b>'+esc(x.t)+' の続きは？</b><div class="kh-two"><button type="button" class="kh-p1" data-khn="t">今日また入れる</button><button type="button" class="kh-p2" data-khn="m">明日へ</button></div></div>';}
 function nextHtml(){return headHtml()+contHtml();}
-function headHtml(){var rh=runHtml();if(rh)return rh;if(D!==todayStr())return '';var dc='<div class="kh-dc"><small>迷ったら時間を切って決める</small><button type="button" data-khz="start">▶ 判断を始める（15分）</button></div>',nx=nextBox(D);if(!nx)return dc;
+function headHtml(){var rh=runHtml();if(rh)return rh;if(D!==todayStr())return '';var dc='<div class="kh-dc"><small>迷ったら時間を切って決める／予定が崩れた・空き時間ができたら代わりを出す</small><div class="kh-pair"><button type="button" data-khz="start">▶ 判断（15分）</button><button type="button" class="g" data-khbk="1">🔀 予定が崩れた</button></div></div>',nx=nextBox(D);if(!nx)return dc;
   return dc+'<div class="kh-nx"><span class="nm"><small>次の箱　'+hmOf(nx.a)+(nx.a<nowM()?'（時刻を過ぎた）':'')+'</small>'+esc(nx.x.t)+'</span><button type="button" class="kh-go" data-khgo="'+esc(nx.k)+'">▶ 始める</button></div>';}
 function itemHtml(it,N,O){var x=it.x,t=todayStr(),odd=(it.a%30)||(it.m%30)||(it.st==='box'&&it.m!==30),grow=!!(O&&it.s1<48&&!O[it.s1]&&it.m+30<=720),ic={run:'▶ ',done:'✓ ',cut:'⏭ ',fix:'📅 ',box:''}[it.st],tail={run:'今やっている',cut:'途中で切った',fix:'',done:'',box:''}[it.st];
   var sub=(odd?hmOf(it.a)+'–'+hmOf(it.a+it.m):'')+(tail?(odd?'・':'')+tail:''),can=(it.st==='box'||it.st==='fix');
@@ -201,7 +202,7 @@ function sheetAdd(){var L=items(D),i=target(L);
 function copy(t){var ok=function(){tip('📋 コピーした（AIとの会議に貼れる）');},old=function(){try{var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();ok();}catch(e){tip('コピーできなかった');}};
   try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,old);else old();}catch(e){old();}}
 function act(a){try{
-  if(a==='ask')return sheetAsk();if(a==='prep')return navGo(function(){openPrep(todayStr());});if(a==='cfg')return kbxCfg();if(a==='night')return kbxNightCfg();if(a==='ntf')return kblNtf();if(a==='rev')return kblRev();
+  if(a==='ask')return sheetAsk();if(a==='rank')return window.kbrOpen('rank');if(a==='prep')return navGo(function(){openPrep(todayStr());});if(a==='cfg')return kbxCfg();if(a==='night')return kbxNightCfg();if(a==='ntf')return kblNtf();if(a==='rev')return kblRev();
   if(a==='copy'){var t=todayStr();return copy(kbsText({s:addDays(t,-6),e:addDays(t,1)}));}
   if(a==='ana'){try{var o=Object.assign({},anaOpenGet());o.kbs=1;anaOpenSet(o);}catch(e){}closePage();openAnaPage();setTimeout(function(){try{var s=document.querySelector('#page .kbs-sec');if(s)s.scrollIntoView({block:'start'});}catch(e){}},80);}
   }catch(e){tip('開けなかった');}}
@@ -327,6 +328,7 @@ function sheetSet(){openSub('<div class="sh-time"><span>⚙ タイムボクシ�
 function onClick(ev){if(prepOpen())return prepClick(ev);if(!isOpen())return;var q=function(s){return ev.target.closest&&ev.target.closest(s);},b;
   if((b=q('[data-khz]'))){var za=b.dataset.khz;if(za==='start')return decStart();var zr=b.closest('[data-kb]'),zt=zr?decT(zr.dataset.kb):null;if(zt)decide(zt,za);return;}
   if((b=q('[data-khzm]'))){var mr=b.closest('[data-kb]'),mt=mr?decT(mr.dataset.kb):null;if(!mt)return;if(b.dataset.khzm==='x')return sheetMin(mt);decMin(mt,Number(b.dataset.khzm));return;}
+  if(q('[data-khbk]')){try{window.kbrOpen('broke');}catch(e){tip('開けなかった');}return;}
   if((b=q('[data-khprep]'))){var pd0=b.dataset.khprep;return navGo(function(){openPrep(pd0);});}
   if((b=q('[data-khd]'))){D=b.dataset.khd;SEL=-1;JUMP=true;return paint(true);}
   if((b=q('[data-khw]'))){var n=Number(b.dataset.khw);D=n?addDays(D,n):todayStr();SEL=-1;JUMP=true;return paint(true);}
@@ -368,6 +370,9 @@ function boot(){var p1=document.querySelector('#nvw .nvp'),pg=$id('page');if(!p1
   try{window.navPaint();}catch(e){}return true;}
 window.kbhPrep=function(d){navGo(function(){openPrep(d||todayStr());});};window.kbhPrepAt=prepAt;window.kbhDecide=function(){decStart();};
 window.kbhAsk=askHtml;window.kbhAskAt=function(){var A=null;try{A=askInfo();}catch(e){}return A?{k:A.k,at:A.at,p:A.p}:null;};
-window.kbhOpen=function(){navGo(open);};window.kbhPaint=function(){paint(true);};window.kbhDay=function(d){if(d){D=d;SEL=-1;JUMP=true;paint(true);}return D;};
+window.kbhOpen=function(){navGo(open);};
+/* 同じ黒い画面の入れ物を、別の部品（収益ランクと配分・予定が崩れた）に貸す */
+window.kbhHost=function(title,html,back){try{closeSheet();}catch(e){}pageMode='kbr';var p=$id('page');p.innerHTML='<div class="page-head kh-head"><button class="bk" id="pgBk">‹ 戻る</button><span class="tt">'+title+'</span></div><div class="page-body kh-body" id="krBody">'+html+'</div>';
+  p.classList.add('open');$id('pgBk').onclick=function(){if(back)back();else navGo(open);};try{navPaint();}catch(e){}sync();};window.kbhPaint=function(){paint(true);};window.kbhDay=function(d){if(d){D=d;SEL=-1;JUMP=true;paint(true);}return D;};
 var tries=0,t=setInterval(function(){var ok=false;try{ok=boot();}catch(e){}if(ok||++tries>200)clearInterval(t);},150);
 })();

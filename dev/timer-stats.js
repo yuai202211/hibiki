@@ -189,7 +189,7 @@ function text(r){var A=all(r),T=A.T,P=A.P,L=A.L,H=A.H,o=[],len=dn(r.e)-dn(r.s);
   var nap=H.nap,db=H.dreambook;o.push('仮眠：'+((nap&&nap.n)?hm(nap.sum)+'（'+nap.n+'回）':'記録なし')+'／熊谷手帳：'+((db&&db.n)?hm(db.sum)+'（'+db.n+'回）':'記録なし'));
   if(A.W)o.push('移動待機：'+(A.W.count?hm(A.W.total)+'（'+A.W.count+'回）・活用 '+A.W.rate+'%':'記録なし'));
   o.push('');o.push('数え方：対象＝標準時間つきで終わった記録。完了率＝予定の時間内に終わった件数÷対象。超過率＝予定をこえた件数÷対象。延長しても「当初の予定」は変えずに比べる。');
-  return o.join('\n');}
+  var out=o.join('\n');try{if(typeof window.kbrText==='function')out+='\n\n'+window.kbrText(r);}catch(e){}return out;}   /* c50.72：収益ランクの配分の行を続ける */
 function copy(t){var done=function(){try{toast('📋 コピーした（AIとの会議に貼れる）');}catch(e){}},old=function(){try{var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();done();}catch(e){try{toast('コピーできなかった');}catch(z){}}};
   try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(done,old);return;}}catch(e){}old();}
 

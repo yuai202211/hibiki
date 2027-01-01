@@ -277,8 +277,8 @@ function setRow(){}
 
 function tick(){try{if(typeof state==='undefined'||!state||!state.entries)return;var L=paint(false)||[];keep(L);alertOf(L);fit();setRow();jumpWatch();}catch(e){}}
 window.kbxAct=function(id,a){var T=list().filter(function(o){return o.id===id;})[0];if(T)act(T,a);return !!T;};window.kbxFinish=finish;window.kbxNight=nightInfo;window.kbxNightCfg=sheetNight;window.kbxList=list;window.kbxStd=std;window.kbxPaint=function(){return paint(true);};window.kbxCfg=sheetCfg;window.kbxTick=tick;
-var VER='c50.71';
-['timer-stats','timer-link','timer-home'].forEach(function(f){try{var sp=document.createElement('script');sp.src='./dev/'+f+'.js?v='+VER;document.head.appendChild(sp);}catch(e){}});
+var VER='c50.73';
+['timer-stats','timer-link','timer-home','timer-rank'].forEach(function(f){try{var sp=document.createElement('script');sp.src='./dev/'+f+'.js?v='+VER;document.head.appendChild(sp);}catch(e){}});
 var boot=setInterval(function(){if(typeof recOpenOk!=='function'||typeof mutate!=='function'||typeof kindOf!=='function'||typeof openSub!=='function'||!document.querySelector('.app'))return;clearInterval(boot);
   tick();setInterval(tick,1000);try{var pg=$id('page');if(pg&&typeof MutationObserver!=='undefined')new MutationObserver(function(){setRow();}).observe(pg,{childList:true,subtree:true});}catch(e){}   /* 設定の画面が描き直されても、入口がすぐ戻る */
   document.addEventListener('focusin',function(){setTimeout(function(){paint(false);},0);});document.addEventListener('focusout',function(){setTimeout(function(){paint(false);},60);});document.addEventListener('visibilitychange',function(){if(!document.hidden)tick();});window.addEventListener('resize',fit);},200);

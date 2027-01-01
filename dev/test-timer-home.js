@@ -19,7 +19,7 @@ async function run(engine,name,opts){
   const u=new URL(r.request().url());
   if(u.origin==='https://fixture.invalid'){
    if(u.pathname==='/')return r.fulfill({contentType:'text/html',body:html});
-   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link|timer-home)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
+   if(stage&&/^\/dev\/(action-timer|timer-stats|timer-link|timer-home|timer-rank)\.js$/.test(u.pathname))return r.fulfill({path:path.join(stage,path.basename(u.pathname))});
    if(/^\/(dev\/[a-z-]+\.js|todo-flow\.css)$/.test(u.pathname))return r.fulfill({path:path.join(root,u.pathname)});
   }
   if(fonts&&/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname))return r.continue();
@@ -95,7 +95,7 @@ async function run(engine,name,opts){
  assert.deepEqual({open:s.open,mode:s.mode,on:s.on,room:s.room,mon:s.mon,today:s.today,sel:s.sel},{open:true,mode:'kbt',on:true,room:true,mon:'12月',today:'28',sel:'28'});
  assert.equal(s.days,'日27,月28,火29,水30,木31,金1,土2');assert.equal(s.hrs.length,24);assert.deepEqual([s.hrs[0],s.hrs[9],s.hrs[23]],['0:00','9:00','23:00']);assert.equal(s.ln,48);
  assert.deepEqual([s.fix,s.fixRow,s.fixBtn],['📅 来店','33/35','▶ 始める']);assert.deepEqual(s.tray,['＋ 見積もりを送る','＋ DMを5通送る','＋ 出品文を直す']);assert.equal(s.lb,'やる事（押すと 15:00 に入る）');
- assert.match(s.nowRow,/^30(\/|$)/);assert.equal(s.nowTop,'33%');assert.equal(s.next,'<div class="kh-dc"><small>迷ったら時間を切って決める</small><button type="button" data-khz="start">▶ 判断を始める（15分）</button></div>');assert.deepEqual([s.free,s.first,s.top],[16,'30',true]);
+ assert.match(s.nowRow,/^30(\/|$)/);assert.equal(s.nowTop,'33%');assert.equal(s.next,'<div class="kh-dc"><small>迷ったら時間を切って決める／予定が崩れた・空き時間ができたら代わりを出す</small><div class="kh-pair"><button type="button" data-khz="start">▶ 判断（15分）</button><button type="button" class="g" data-khbk="1">🔀 予定が崩れた</button></div></div>');assert.deepEqual([s.free,s.first,s.top],[16,'30',true]);
  await chk('open');await shot('1-open');
  // 2) one tap puts a to-do into the next free 30 minutes; a plan that is already there is kept clear
  await hit('#khTds [data-khtd="'+TA+'"]');
@@ -120,7 +120,7 @@ async function run(engine,name,opts){
  s=await page.evaluate(()=>[BOX().length,TRAY(),UB().includes('外した')]);assert.deepEqual(s,[3,['＋ 請求書を作る'],true]);
  await hit('#mgUndo .ub-u');assert.deepEqual(await page.evaluate(()=>[BOX().length,TRAY()]),[4,[]]);
  s=await page.evaluate(k=>[CLS(k.a),CLS('pF'),document.getElementById('khNext').textContent],{a:K['見積もりを送る']});
- assert.deepEqual(s,['box:▶ 始める,－30分,＋30分,✕ 外す','fix:▶ 始める','迷ったら時間を切って決める▶ 判断を始める（15分）次の箱　15:00見積もりを送る▶ 始める']);
+ assert.deepEqual(s,['box:▶ 始める,－30分,＋30分,✕ 外す','fix:▶ 始める','迷ったら時間を切って決める／予定が崩れた・空き時間ができたら代わりを出す▶ 判断（15分）🔀 予定が崩れた次の箱　15:00見積もりを送る▶ 始める']);
  await chk('placed');await shot('2-placed');
  // a box that has not started can be made 30 minutes longer or shorter, but never into the box behind it (nothing is moved to make room)
  const LEN=k=>page.evaluate(k=>{const x=state.plans[DAY][k],e=document.querySelector('#khGrid .kh-it[data-khk="'+k+'"]');return [x.hh,x.e,x.mm,e.style.gridRow.replace(/\s/g,''),[...e.querySelectorAll('[data-khm]')].map(b=>b.dataset.khm+(b.classList.contains('off')?':off':'')).join()];},k);
@@ -186,7 +186,7 @@ async function run(engine,name,opts){
  const idB=await page.evaluate(()=>kbxList()[0].id);
  await hit('#khNext [data-kb="'+idB+'"] [data-kba="done"]');await rp();
  s=await page.evaluate(k=>({bDone:tdDone(Object.assign({id:k.tb},state.todos[k.tb])),f:state.tbox[k.id].f,n:kbxList().length,strip:document.getElementById('kbx').classList.contains('on'),b:CLS(k.b),tray:TRAY(),next:document.getElementById('khNext').textContent,ub:UB()}),{b:K['DMを5通送る'],id:idB,tb:TB});
- assert.deepEqual({bDone:s.bDone,f:s.f,n:s.n,strip:s.strip,b:s.b,tray:s.tray,next:s.next},{bDone:true,f:'done',n:0,strip:false,b:'done:',tray:['＋ 見積もりを送る'],next:'迷ったら時間を切って決める▶ 判断を始める（15分）次の箱　17:00請求書を作る▶ 始める'});
+ assert.deepEqual({bDone:s.bDone,f:s.f,n:s.n,strip:s.strip,b:s.b,tray:s.tray,next:s.next},{bDone:true,f:'done',n:0,strip:false,b:'done:',tray:['＋ 見積もりを送る'],next:'迷ったら時間を切って決める／予定が崩れた・空き時間ができたら代わりを出す▶ 判断（15分）🔀 予定が崩れた次の箱　17:00請求書を作る▶ 始める'});
  assert.match(s.ub,/DMを5通送る 完了/);assert.ok(!s.ub.includes('→'));
  assert.equal(await CONT(),null,'the question does not outlive the next step');
  await chk('done');await shot('6-done');
@@ -204,7 +204,7 @@ async function run(engine,name,opts){
  await hit('[data-khw="0"]');
  // 7) the settings live behind one named button
  await bump();await page.click('#khSet');await page.waitForSelector('#sheet2 [data-kh="cfg"]');
- assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#sheet2 .kh-btn b')].map(x=>x.textContent)),['標準時間を決める','夜の時刻を決める','時間の知らせ','収益活動','着いた時に聞く','翌日準備（毎日21時）','数字を見る','会議用にコピー']);
+ assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#sheet2 .kh-btn b')].map(x=>x.textContent)),['標準時間を決める','夜の時刻を決める','時間の知らせ','収益活動','着いた時に聞く','翌日準備（毎日21時）','収益ランクと配分','数字を見る','会議用にコピー']);
  s=await page.evaluate(()=>{const S=document.getElementById('sheet2').getBoundingClientRect(),bad=[];document.querySelectorAll('#sheet2 .kh-btn,#sheet2 .kh-btn b,#sheet2 .kh-btn small').forEach(x=>{const r=x.getBoundingClientRect();if(r.left<S.left-0.5||r.right>S.right+0.5||x.scrollWidth>x.clientWidth+1)bad.push(x.textContent.slice(0,8));});return bad;});assert.deepEqual(s,[]);
  await shot('8-settings');
  await bump();await page.evaluate(()=>document.querySelector('#sheet2 [data-kh="cfg"]').click());await page.waitForSelector('#kbCfgL');await page.evaluate(()=>closeSub());await page.waitForFunction(()=>!document.getElementById('ovl2').classList.contains('open'));
